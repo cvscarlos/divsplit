@@ -1,3 +1,5 @@
+import { plus } from 'number-precision';
+
 import type { Group } from '../types';
 import { computeSettlement } from './settlement';
 
@@ -32,7 +34,7 @@ export function eventToTsv(group: Group, t: Translate, lng: string): string {
 	const prepaid: Record<string, number> = {};
 	for (const tx of txns) {
 		if (tx.type !== 'topup') continue;
-		for (const [id, amt] of Object.entries(tx.paidBy)) prepaid[id] = (prepaid[id] || 0) + amt;
+		for (const [id, amt] of Object.entries(tx.paidBy)) prepaid[id] = plus(prepaid[id] || 0, amt);
 	}
 
 	// Section 2 — balances.

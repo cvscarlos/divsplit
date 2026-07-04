@@ -1,3 +1,5 @@
+import { round, plus } from 'number-precision';
+
 import type { AmountMap, Transaction } from '../types';
 
 /** Move a member's amount in one map (paidBy/paidFor) to another member, summing if needed. */
@@ -6,7 +8,8 @@ function moveAmount(map: AmountMap, fromId: string, toId: string): AmountMap {
 	const next = { ...map };
 	const amount = next[fromId];
 	delete next[fromId];
-	if (amount) next[toId] = (next[toId] || 0) + amount;
+	// number-precision sum: fromId and toId may both be in the same map, so avoid float drift.
+	if (amount) next[toId] = round(plus(next[toId] || 0, amount), 2);
 	return next;
 }
 
