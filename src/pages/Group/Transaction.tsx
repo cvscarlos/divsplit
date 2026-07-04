@@ -140,7 +140,7 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 
 		const validationError = getTransactionError({ date, total, description });
 		if (validationError) {
-			setError(validationError);
+			setError(t(validationError));
 			return;
 		}
 		setError(null);
@@ -184,7 +184,7 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 			navigate(`/group/${groupId}/transactions`);
 		} catch (err) {
 			console.error('Error submitting transaction:', err);
-			setError('Something went wrong saving this transaction.');
+			setError(t('SAVE_ERROR'));
 		}
 	}
 
@@ -248,6 +248,7 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 							className="tnum h-9 pl-7"
 							type="number"
 							name={`${id}-value`}
+							aria-label={`${name} — ${listType === PAID_BY ? t('PAID_BY') : t('PAID_FOR')}`}
 							placeholder="0"
 							value={data[id] || ''}
 							onChange={(e: ChangeEvent<HTMLInputElement>) =>
@@ -311,9 +312,9 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 					<CardTitle>{t('TRANSACTION')}</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					<p className="text-muted-foreground text-sm">No members found in this group.</p>
+					<p className="text-muted-foreground text-sm">{t('NO_MEMBERS_FOUND')}</p>
 					<Button variant="outline" onClick={loadDemo}>
-						Load demo data
+						{t('LOAD_SAMPLE_DATA')}
 					</Button>
 				</CardContent>
 			</Card>

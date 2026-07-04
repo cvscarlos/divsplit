@@ -37,16 +37,14 @@ describe('getTransactionError', () => {
 		expect(getTransactionError({ date: '2026-06-14', total: 120, description: 'Dinner' })).toBeNull();
 	});
 
-	it('flags missing required fields', () => {
-		expect(getTransactionError({ date: '', total: 120, description: 'Dinner' })).toMatch(/date|total|description/i);
-		expect(getTransactionError({ date: '2026-06-14', total: 0, description: 'Dinner' })).toMatch(
-			/date|total|description/i,
-		);
-		expect(getTransactionError({ date: '2026-06-14', total: 120, description: '' })).toMatch(/date|total|description/i);
+	it('flags missing required fields with the FILL_REQUIRED_FIELDS key', () => {
+		expect(getTransactionError({ date: '', total: 120, description: 'Dinner' })).toBe('FILL_REQUIRED_FIELDS');
+		expect(getTransactionError({ date: '2026-06-14', total: 0, description: 'Dinner' })).toBe('FILL_REQUIRED_FIELDS');
+		expect(getTransactionError({ date: '2026-06-14', total: 120, description: '' })).toBe('FILL_REQUIRED_FIELDS');
 	});
 
-	it('flags an unparseable date', () => {
-		expect(getTransactionError({ date: 'not-a-date', total: 120, description: 'Dinner' })).toMatch(/valid date/i);
+	it('flags an unparseable date with the INVALID_DATE key', () => {
+		expect(getTransactionError({ date: 'not-a-date', total: 120, description: 'Dinner' })).toBe('INVALID_DATE');
 	});
 });
 

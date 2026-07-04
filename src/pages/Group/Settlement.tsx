@@ -105,7 +105,7 @@ export function GroupSettlement() {
 				const myPositive = myNet > 0;
 				return (
 					<div className={cn('grid grid-cols-1 gap-4', hasPool && 'md:grid-cols-2')}>
-						<Card className={cn('border-0', mySettled ? 'bg-muted' : myPositive ? 'bg-emerald-500' : 'bg-amber-500')}>
+						<Card className={cn('border-0', mySettled ? 'bg-muted' : myPositive ? 'bg-emerald-600' : 'bg-amber-600')}>
 							<CardContent
 								className={cn(
 									'flex flex-1 flex-col items-center justify-center text-center',

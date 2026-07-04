@@ -56,6 +56,7 @@ export function GroupHeader() {
 							<Link
 								key={tab.key}
 								to={`/group/${groupId}/${tab.key}`}
+								aria-current={active ? 'page' : undefined}
 								className={cn(
 									'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
 									active ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
@@ -78,6 +79,7 @@ export function GroupHeader() {
 						<Link
 							key={tab.key}
 							to={`/group/${groupId}/${tab.key}`}
+							aria-current={active ? 'page' : undefined}
 							className={cn(
 								'flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors',
 								active ? 'text-primary' : 'text-muted-foreground',

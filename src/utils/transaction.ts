@@ -74,15 +74,15 @@ export function autoSplit(amounts: AmountMap, manual: Record<string, boolean>, t
 }
 
 /**
- * Validate the required transaction fields. Returns a human-readable error
- * message, or null when the input is valid.
+ * Validate the required transaction fields. Returns an i18n key for the error (localized at
+ * the call site), or null when the input is valid.
  */
 export function getTransactionError({ date, total, description }: TransactionInput): string | null {
 	if (!date || !total || !description) {
-		return 'Please fill in the date, total and description.';
+		return 'FILL_REQUIRED_FIELDS';
 	}
 	if (isNaN(new Date(date).getTime())) {
-		return 'Please enter a valid date.';
+		return 'INVALID_DATE';
 	}
 	return null;
 }
