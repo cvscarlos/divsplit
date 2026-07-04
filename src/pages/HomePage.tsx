@@ -14,7 +14,7 @@ function HomePage() {
 	const hasGroups = groupList.length > 0;
 
 	const createGroup = () => navigate(`/group/${generateId()}/config`);
-	const seeGroups = () => document.getElementById('events-grid')?.scrollIntoView({ behavior: 'smooth' });
+	const seeGroups = () => navigate('/events');
 
 	return (
 		<div>
