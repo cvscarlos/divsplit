@@ -46,7 +46,8 @@ export function GroupHeader() {
 
 			{sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}
 
-			<nav className="mt-6 flex justify-center">
+			{/* Desktop: centered pill nav. */}
+			<nav className="mt-6 hidden justify-center sm:flex">
 				<div className="bg-muted inline-flex gap-1 rounded-full p-1">
 					{tabs.map((tab) => {
 						const active = section === tab.key;
@@ -61,11 +62,32 @@ export function GroupHeader() {
 								)}
 							>
 								<Icon className="size-4" />
-								<span className="hidden sm:inline">{tab.label}</span>
+								{tab.label}
 							</Link>
 						);
 					})}
 				</div>
+			</nav>
+
+			{/* Mobile: fixed bottom dock, like a native app tab bar. */}
+			<nav className="border-border/70 bg-background/90 fixed inset-x-0 bottom-0 z-40 flex border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
+				{tabs.map((tab) => {
+					const active = section === tab.key;
+					const Icon = tab.icon;
+					return (
+						<Link
+							key={tab.key}
+							to={`/group/${groupId}/${tab.key}`}
+							className={cn(
+								'flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors',
+								active ? 'text-primary' : 'text-muted-foreground',
+							)}
+						>
+							<Icon className="size-5" />
+							{tab.label}
+						</Link>
+					);
+				})}
 			</nav>
 		</div>
 	);

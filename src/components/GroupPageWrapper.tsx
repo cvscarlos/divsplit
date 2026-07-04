@@ -39,8 +39,9 @@ function GroupContent() {
 	const needsSampleData =
 		!group?.members || group.members.length === 0 || !group?.config?.name || group.config.name === '---';
 
+	// Bottom padding on mobile so content clears the fixed bottom dock nav (see GroupHeader).
 	return (
-		<>
+		<div className="pb-24 sm:pb-0">
 			<GroupHeader />
 			<div>
 				{!isKnownSection && <NotFound />}
@@ -64,7 +65,7 @@ function GroupContent() {
 			)}
 
 			<Debug />
-		</>
+		</div>
 	);
 }
 
