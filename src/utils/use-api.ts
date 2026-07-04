@@ -160,8 +160,10 @@ export function useApiGetGroup(groupId: string | undefined): UseApiGetGroup {
 				const author = dataToSave.meta?.author || toSave.members?.find((m) => m.id === memberId)?.name || '';
 				// recordVersion derives change lines from the state diff (and logs creation on the first save).
 				const version = await recordVersion(groupId, prev, toSave, { change: dataToSave.meta?.change, author });
-				// Queue for background sync (durable outbox; flushes when online).
-				if (version) void enqueue(groupId, version, coreOf(toSave), keyUpdatedAt);
+				// Queue for background sync (durable outbox; flushes when online). Awaited so the
+				// outbox write lands before any concurrent pull checks it — otherwise a pull could
+				// briefly overwrite local history that hasn't been queued yet.
+				if (version) await enqueue(groupId, version, coreOf(toSave), keyUpdatedAt);
 				if (!abort) setDataToSave(null);
 				if (!abort) await updateGroupIndex(toSave, groupId);
 			}

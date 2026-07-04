@@ -103,7 +103,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 				members: core.members || [],
 				transactions: core.transactions || [],
 			};
-			const set: Record<string, unknown> = { headHash: hash };
+			// Only advance the DAG head for a newly-inserted change. On a duplicate (a client-side
+			// consolidation re-pushing the same id) the stored Change keeps its original hash, so
+			// writing the recomputed hash here would point headHash at a value no Change has.
+			const set: Record<string, unknown> = duplicate ? {} : { headHash: hash };
 			const mergedTs: Partial<Record<RootKey, number>> = { ...existingTs };
 			for (const key of ['config', 'members', 'transactions'] as RootKey[]) {
 				if ((incoming[key] || 0) >= (existingTs[key] || 0)) {
