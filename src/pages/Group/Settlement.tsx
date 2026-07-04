@@ -28,7 +28,7 @@ function UndoRow({ children, amount, onUndo }: { children: ReactNode; amount: nu
 	return (
 		<li className="border-border/60 flex items-center gap-2 rounded-lg border px-3 py-2">
 			{children}
-			<span className="tnum ml-auto font-semibold">{formatMoney(amount, i18n.language)}</span>
+			<span className="tnum ml-auto shrink-0 font-semibold">{formatMoney(amount, i18n.language)}</span>
 			<Button
 				type="button"
 				size="sm"
@@ -104,7 +104,7 @@ export function GroupSettlement() {
 				const mySettled = Math.abs(myNet) < SETTLED_EPS;
 				const myPositive = myNet > 0;
 				return (
-					<div className={cn('grid gap-4', hasPool && 'md:grid-cols-2')}>
+					<div className={cn('grid grid-cols-1 gap-4', hasPool && 'md:grid-cols-2')}>
 						<Card className={cn('border-0', mySettled ? 'bg-muted' : myPositive ? 'bg-emerald-500' : 'bg-amber-500')}>
 							<CardContent
 								className={cn(
@@ -175,7 +175,7 @@ export function GroupSettlement() {
 						const positive = amount > 0;
 						const breakdown = isHolder && hasPool; // holder-with-pot gets the left-aligned detail layout
 						return (
-							<Card key={b.memberId} className={cn('gap-0', breakdown ? 'col-span-2 py-3' : 'py-4')}>
+							<Card key={b.memberId} className={cn('min-w-0 gap-0', breakdown ? 'col-span-2 py-3' : 'py-4')}>
 								<CardContent
 									className={cn(
 										'px-4',
@@ -186,7 +186,7 @@ export function GroupSettlement() {
 								>
 									<div className={cn('flex items-center gap-2', !breakdown && 'justify-center')}>
 										<Avatar name={b.name} className="size-6 shrink-0 text-[10px]" />
-										<span className="truncate text-sm font-medium">{b.name}</span>
+										<span className="min-w-0 truncate text-sm font-medium">{b.name}</span>
 										{breakdown && <Badge variant="muted">{t('HOLDER')}</Badge>}
 									</div>
 									<div
@@ -198,7 +198,7 @@ export function GroupSettlement() {
 										<p
 											className={cn(
 												'tnum font-bold',
-												breakdown ? 'text-lg' : 'text-2xl',
+												breakdown ? 'text-lg' : 'text-lg sm:text-2xl',
 												settled ? 'text-muted-foreground' : settleAmount(positive),
 											)}
 										>
@@ -226,7 +226,7 @@ export function GroupSettlement() {
 				</div>
 			</section>
 
-			<div className="grid gap-6 md:grid-cols-2">
+			<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 				<Card>
 					<CardHeader>
 						<CardTitle>{t('TRANSFERS')}</CardTitle>
@@ -246,10 +246,10 @@ export function GroupSettlement() {
 										key={`${tr.fromId}-${tr.toId}-${i}`}
 										className="border-border/60 flex items-center gap-2 rounded-lg border px-3 py-2"
 									>
-										<span className="truncate text-sm font-semibold">{tr.fromName}</span>
+										<span className="min-w-0 truncate text-sm font-semibold">{tr.fromName}</span>
 										<ArrowRight className="text-muted-foreground size-4 shrink-0" />
-										<span className="truncate text-sm font-semibold">{tr.toName}</span>
-										<span className="tnum text-primary ml-auto font-semibold">
+										<span className="min-w-0 truncate text-sm font-semibold">{tr.toName}</span>
+										<span className="tnum text-primary ml-auto shrink-0 font-semibold">
 											{formatMoney(tr.amount, i18n.language)}
 										</span>
 										<Button
@@ -286,7 +286,7 @@ export function GroupSettlement() {
 									return (
 										<UndoRow key={txn.id} amount={txn.total} onUndo={() => removeTransaction(txn)}>
 											<PiggyBank className="text-primary size-4 shrink-0" />
-											<span className="truncate text-sm font-medium">{nameOf(memberId)}</span>
+											<span className="min-w-0 truncate text-sm font-medium">{nameOf(memberId)}</span>
 										</UndoRow>
 									);
 								})}
@@ -315,9 +315,9 @@ export function GroupSettlement() {
 								const toId = Object.keys(txn.paidFor)[0] || '';
 								return (
 									<UndoRow key={txn.id} amount={txn.total} onUndo={() => removeTransaction(txn)}>
-										<span className="truncate text-sm font-medium">{nameOf(fromId)}</span>
+										<span className="min-w-0 truncate text-sm font-medium">{nameOf(fromId)}</span>
 										<ArrowRight className="text-muted-foreground size-4 shrink-0" />
-										<span className="truncate text-sm font-medium">{nameOf(toId)}</span>
+										<span className="min-w-0 truncate text-sm font-medium">{nameOf(toId)}</span>
 									</UndoRow>
 								);
 							})}
