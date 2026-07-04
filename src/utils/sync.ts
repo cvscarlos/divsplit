@@ -82,7 +82,7 @@ async function refreshStatus(): Promise<void> {
 // --- flush ---
 let flushing = false;
 
-export async function flush(): Promise<void> {
+async function flush(): Promise<void> {
 	if (flushing || !online()) {
 		await refreshStatus();
 		return;
