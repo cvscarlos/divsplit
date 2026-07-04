@@ -40,8 +40,8 @@ export function IdentityGate() {
 		const updated: Group = {
 			...group,
 			members: [...(group.members || []), member],
-			// The creator of a brand-new event also becomes the default cash holder.
-			...(isNewEvent ? { config: { ...group.config, holderId: group.config?.holderId || member.id } } : {}),
+			// No cash holder by default — the event only needs one once someone adds a top-up,
+			// and it's chosen explicitly in Config.
 		};
 		updateGroup(updated);
 	}

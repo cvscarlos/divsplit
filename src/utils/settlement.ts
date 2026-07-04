@@ -114,9 +114,12 @@ export function computeSettlement(group: Group): SettlementResult {
 		return { balances, transfers: [], holderId: null };
 	}
 
-	const configured = group.config?.holderId;
-	const holderId = configured && members.some((m) => m.id === configured) ? configured : members[0].id;
 	const pot = topupTotal(group);
+	// Use the configured holder; otherwise there's no holder — unless a pot exists, which needs
+	// someone to hold and refund it, so fall back to the first member only in that case.
+	const configured = group.config?.holderId;
+	const holderId =
+		configured && members.some((m) => m.id === configured) ? configured : pot > EPS ? members[0].id : null;
 
 	const effective: EffectiveEntry[] = balances.map((b) => ({
 		id: b.memberId,

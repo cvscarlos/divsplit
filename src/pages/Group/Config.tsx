@@ -40,7 +40,7 @@ export function GroupConfig() {
 		setFormFields({ name: group.config?.name || '---' });
 		// Clone so editing a name doesn't mutate the context's member objects in place.
 		if (group.members) setMembers(group.members.map((m) => ({ ...m })));
-		setHolderId(group.config?.holderId || group.members?.[0]?.id || '');
+		setHolderId(group.config?.holderId || ''); // no holder by default — the user picks one
 		setIcon(group.config?.icon || '');
 		setTransactions(group.transactions || []);
 	}, [group]);
@@ -80,7 +80,7 @@ export function GroupConfig() {
 	function handleGroupSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 
-		const validHolder = members.some((m) => m.id === holderId) ? holderId : members[0]?.id;
+		const validHolder = members.some((m) => m.id === holderId) ? holderId : '';
 		const updatedGroup: Group = {
 			...group,
 			config: { ...group.config, name: formFields.name, holderId: validHolder, icon },
@@ -122,6 +122,7 @@ export function GroupConfig() {
 							onChange={(e) => setHolderId(e.target.value)}
 							className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 flex h-10 w-full rounded-md border px-3 py-2 text-base shadow-xs outline-none focus-visible:ring-[3px]"
 						>
+							<option value="">{t('NO_HOLDER')}</option>
 							{members.map((member) => (
 								<option key={member.id} value={member.id}>
 									{member.name || t('NAME')}

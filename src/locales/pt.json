@@ -128,6 +128,7 @@
   "UNDO": "Desfazer",
   "TOP_UP": "Pagamento antecipado",
   "TOP_HOLDER": "Responsável pelo caixa",
+  "NO_HOLDER": "— Ninguém —",
   "HOLDER_HINT": "Guarda o dinheiro do caixa e devolve o que sobrar no final",
   "HOLDER": "Caixa",
   "DEPOSITED": "depositado",

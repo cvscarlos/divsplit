@@ -128,6 +128,7 @@
   "UNDO": "Undo",
   "TOP_UP": "Advance payment",
   "TOP_HOLDER": "Top-holder",
+  "NO_HOLDER": "— No one —",
   "HOLDER_HINT": "Holds the pooled top-up cash and refunds what's unused at the end",
   "HOLDER": "Holder",
   "DEPOSITED": "deposited",
