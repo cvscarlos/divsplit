@@ -67,12 +67,21 @@ blue-violet near-black in dark.
 | chart-2/3/4 | mint / yellow `#ffe04a` / mint | same | accent dots, group cards |
 
 - **Gradient accent**: pink→green (`from-primary to-secondary`) on the hero accent word.
-- **Group cards**: vibrant full-color tiles (mint / yellow / pink / cyan) with black
-  text, chosen deterministically from the event id.
+- **Group cards**: vibrant solid-color tiles with black text. A **6-color palette**
+  (mint `#1DE9B6` / yellow `#FFEA00` / pink `#FF2D78` / cyan `#00E5FF` / violet
+  `#B388FF` / orange `#FF9E40`), each paired with a fallback event icon, assigned **by
+  position** (`index % 6`) so neighbouring cards always differ. A user-chosen icon
+  overrides the paired one.
 
 ### Settle-up semantics
 - "a receber" / gets back / positive → **emerald** pill + amount; "a pagar" / owes / negative → **amber** pill + amount. Same green/orange as the credit/debit split columns below, so receiving vs owing reads consistently across the app.
 - "settled" → muted-foreground, no pill.
+
+### Settle-up layout
+- Top: two summary cards — a centered **"You"** card (emerald/amber/muted-600 by state, naming the current member) and, only when the group holds pre-paid cash, a **"Caixa"** pot card (pot balance + "see the deposits"). With no pot, the You card goes full-width.
+- **Balances**: every member as a compact card in a responsive grid; the cash holder's card is wider (`col-span-2`) and shows an own-expenses / group-pot breakdown.
+- Below, side-by-side on desktop: **Transferências** (min-cash-flow transfers) and **Pagamentos antecipados** (always-visible top-ups card with an Add button + "how it works" note).
+- The **cash holder is empty by default** — chosen in Config; a pot with no holder still auto-assigns the first member.
 
 ### Credit vs debit (transaction split form)
 - **Paid by** (money in / credit) → **emerald/green**; **Gasto por / consumed by** (money out / debit) → **amber**. The two columns are tinted so credit vs debit reads at a glance.
@@ -106,7 +115,10 @@ transitions. No floating/orbital/scan-line/parallax loops (these were removed).
 - **Card** — `card` surface, `border`, radius `lg`/`xl`, soft shadow.
 - **Avatars** — auto-generated **DiceBear "thumbs"** faces, rendered **locally/offline**
   via `@dicebear/core` + `@dicebear/collection` (no remote API). Deterministic per name.
-- **Segmented tabs** (event sections) — pill group on a soft `muted`/`accent` track.
+- **Event section nav** — desktop: a centered **pill/segmented group** on a soft
+  `muted`/`accent` track (`hidden sm:flex`). Mobile: a **fixed bottom dock** (native
+  app-style tab bar, `sm:hidden`) with icon + label per section; content gets bottom
+  padding so the dock never overlaps it. Active tab carries `aria-current="page"`.
 - **Money** — mono + tabular; positive pink, negative secondary/destructive.
 
 ---
@@ -116,11 +128,15 @@ transitions. No floating/orbital/scan-line/parallax loops (these were removed).
 - **Header** (sticky, shared): dark-chip **logo** + "DivSplit" wordmark · single
   **EVENTS** link · **language selector** (EN/PT) · **theme toggle**. The logo always
   sits on a dark rounded chip so the pink/green mark stays legible on any theme.
-- **Landing** (`/`): **full-bleed, full-viewport** hero — pink ∞ emblem, "Zero
-  Balances. / Pure Intent." (gradient), subtitle, glowing **CREATE AN EVENT** pill, and
-  `ENCRYPTED · REAL-TIME` labels. Below: the events grid (vibrant cards + a dashed
-  **"new group"** tile) and a dashed footer (© + Privacy/Terms). Inner app pages stay
-  in a centered `max-w-5xl` column.
+- **Landing** (`/`): a centered hero — glowing pink logo, a two-line headline
+  (`HERO_LINE1` extralight + `HERO_ACCENT` bold pink→green gradient; ships as
+  "Split expenses, / drama-free."), subtitle, and a glowing pill CTA that **flips by
+  state**: **CREATE AN EVENT** when there are no events, **SEE YOUR EVENTS** (→ `/events`)
+  once any exist. Under the CTA, three tracked labels with icons: **SECURE · REAL-TIME ·
+  NO SPREADSHEETS**. Below the hero: three centered messaging blocks (privacy /
+  enjoy-the-moment / reversible-history trust — no feature cards), the events grid, and a
+  dashed footer (© + build-id version badge + Privacy/Terms). Inner app pages stay in a
+  centered `max-w-5xl` column.
 - **Favicon/logo assets**: `logo.png` (transparent, for the chip), `logo.svg` and
   `favicon.ico`/`favicon.png` on a **dark rounded background** so the mark reads in the
   browser tab.
