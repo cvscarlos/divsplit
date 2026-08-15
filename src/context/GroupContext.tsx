@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 
 import { useApiGetGroup } from '../utils/use-api';
 import type { SaveMeta } from '../utils/use-api';
+import { setShowCents } from '../utils/money';
 import type { Group, Member } from '../types';
 import {
 	getDeviceUid,
@@ -39,6 +40,9 @@ export function GroupProvider({ children }: { children: ReactNode }) {
 	}, [groupId]);
 
 	const currentMember = data.members?.find((m) => m.id === currentMemberId);
+
+	// Applied before the children render so every amount on the page agrees on decimals.
+	setShowCents(data.config?.showCents !== false);
 
 	const identify = (member: Member) => {
 		if (!groupId) return;

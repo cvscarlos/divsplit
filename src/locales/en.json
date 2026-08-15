@@ -155,5 +155,13 @@
   "AMOUNT": "Amount",
   "MEMBER": "Member",
   "NOTE": "Note",
-  "PLEASE_CHOOSE_A_MEMBER_AND_AN_AMOUNT": "Please choose a member and an amount."
+  "PLEASE_CHOOSE_A_MEMBER_AND_AN_AMOUNT": "Please choose a member and an amount.",
+  "DEFAULT_EVENT_NAME": "My event",
+  "EDIT_EVENT": "Edit event",
+  "AMOUNTS": "Amounts",
+  "SHOW_CENTS": "Show cents",
+  "SHOW_CENTS_HINT": "Turn this off for currencies without cents (the Japanese yen, for example). Amounts are rounded when shown.",
+  "CALCULATOR": "Calculator",
+  "CALCULATOR_HINT": "Add up this person's items, e.g. 12.50 + 8",
+  "APPLY": "Apply"
 }

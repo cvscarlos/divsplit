@@ -2,13 +2,14 @@ import { useRef, useState, useEffect } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Wallet, HandCoins, Save, Check, Trash2, Wand2 } from 'lucide-react';
+import { Wallet, HandCoins, Save, Check, Trash2, Wand2, Calculator } from 'lucide-react';
 
 import { useGroupContext } from '../../context/GroupContext';
 import { useToast } from '../../components/Toast';
 import { plus, minus, divide } from 'number-precision';
 
 import { getTransactionError, autoSplit, round, isTransactionBalanced, splitCents } from '../../utils/transaction';
+import { evalExpression } from '../../utils/calc';
 import { formatMoney } from '../../utils/money';
 import { generateId } from '../../utils/id';
 import type { AmountMap, Group, Transaction } from '../../types';
@@ -65,6 +66,16 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 	const [error, setError] = useState<string | null>(null);
 	const [attempted, setAttempted] = useState(false);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
+	// The member whose amount the calculator is open for, plus the expression being typed.
+	const [calc, setCalc] = useState<{ listType: ListType; id: string; name: string; expression: string } | null>(null);
+	const calcResult = calc ? evalExpression(calc.expression) : null;
+	const calcInput = useRef<HTMLInputElement>(null);
+	const calcOpen = Boolean(calc);
+
+	// The calculator is only ever opened deliberately, so it takes the keyboard with it.
+	useEffect(() => {
+		if (calcOpen) calcInput.current?.focus();
+	}, [calcOpen]);
 
 	// Update state when transaction changes (e.g., navigating between transactions)
 	useEffect(() => {
@@ -133,6 +144,12 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 			manuallyChanged.current[id] = true;
 		});
 		handler(next);
+	}
+
+	function applyCalc() {
+		if (!calc || calcResult === null) return;
+		handleMemberChange(calc.listType, calc.id, calcResult, true);
+		setCalc(null);
 	}
 
 	function handleGroupSubmit(event: FormEvent<HTMLFormElement>) {
@@ -240,7 +257,21 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 							</span>
 						</button>
 					)}
-					<div className="relative w-36 shrink-0">
+					{/* One person often has several items on the same bill — add them up here
+					    instead of leaving the app for the phone's calculator. */}
+					<button
+						type="button"
+						onClick={(e) => {
+							e.preventDefault();
+							setCalc({ listType, id, name, expression: String(data[id] || '') });
+						}}
+						className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+						title={t('CALCULATOR')}
+						aria-label={`${t('CALCULATOR')} — ${name}`}
+					>
+						<Calculator className="size-4" />
+					</button>
+					<div className="relative w-28 shrink-0 sm:w-36">
 						<span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm">
 							$
 						</span>
@@ -423,11 +454,60 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 							{error || t('SPLIT_NOT_BALANCED')}
 						</p>
 					)}
+					<Button type="button" variant="outline" size="lg" onClick={() => navigate(`/group/${groupId}/transactions`)}>
+						{t('CANCEL')}
+					</Button>
 					<Button type="submit" size="lg">
 						<Save /> {t('SAVE')}
 					</Button>
 				</div>
 			</div>
+
+			{calc && (
+				<div
+					className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+					role="dialog"
+					aria-modal="true"
+				>
+					<Card className="w-full max-w-sm">
+						<CardHeader>
+							<CardTitle>{t('CALCULATOR')}</CardTitle>
+							<CardDescription>
+								{calc.name} — {t('CALCULATOR_HINT')}
+							</CardDescription>
+						</CardHeader>
+						<CardContent className="space-y-4">
+							<Input
+								ref={calcInput}
+								type="text"
+								inputMode="decimal"
+								className="tnum"
+								aria-label={t('CALCULATOR')}
+								value={calc.expression}
+								onChange={(e) => setCalc({ ...calc, expression: e.target.value })}
+								onKeyDown={(e) => {
+									// Enter here means "apply", not "save the transaction".
+									if (e.key === 'Enter') {
+										e.preventDefault();
+										applyCalc();
+									}
+								}}
+							/>
+							<p className="tnum text-right text-3xl font-semibold">
+								{calcResult === null ? '—' : formatMoney(calcResult, i18n.language)}
+							</p>
+							<div className="flex justify-end gap-2">
+								<Button type="button" variant="outline" onClick={() => setCalc(null)}>
+									{t('CANCEL')}
+								</Button>
+								<Button type="button" onClick={applyCalc} disabled={calcResult === null}>
+									{t('APPLY')}
+								</Button>
+							</div>
+						</CardContent>
+					</Card>
+				</div>
+			)}
 
 			{confirmingDelete && (
 				<div

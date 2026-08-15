@@ -35,9 +35,8 @@ function GroupContent() {
 
 	const isKnownSection = section ? Boolean(pages[section]) : false;
 
-	// Check if group needs sample data (no members or empty group name)
-	const needsSampleData =
-		!group?.members || group.members.length === 0 || !group?.config?.name || group.config.name === '---';
+	// A group with nobody in it can't do anything yet — offer the sample data.
+	const needsSampleData = !group?.members || group.members.length === 0;
 
 	// Bottom padding on mobile so content clears the fixed bottom dock nav (see GroupHeader).
 	return (

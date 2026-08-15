@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { ChangeEvent, FormEvent } from 'react';
+import type { ChangeEvent, FocusEvent, FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Trash2, UserPlus, Save, Download } from 'lucide-react';
 
 import { useGroupContext } from '../../context/GroupContext';
@@ -24,12 +25,16 @@ export function GroupConfig() {
 	const [members, setMembers] = useState<Member[]>([{ ...memberBase }]);
 	const [holderId, setHolderId] = useState<string>('');
 	const [icon, setIcon] = useState<string>('');
+	const [cents, setCents] = useState<boolean>(true);
 	const [transactions, setTransactions] = useState<Transaction[]>([]);
 	// The member pending deletion that still has transactions to reassign, and the target.
 	const [reassignFrom, setReassignFrom] = useState<Member | null>(null);
 	const [reassignTo, setReassignTo] = useState<string>('');
 	const { t, i18n } = useTranslation();
 	const toast = useToast();
+	const navigate = useNavigate();
+	const { groupId } = useParams();
+	const defaultName = t('DEFAULT_EVENT_NAME');
 
 	function exportTsv() {
 		const name = group.config?.name || 'divsplit';
@@ -37,13 +42,14 @@ export function GroupConfig() {
 	}
 
 	useEffect(() => {
-		setFormFields({ name: group.config?.name || '---' });
+		setFormFields({ name: group.config?.name || defaultName });
 		// Clone so editing a name doesn't mutate the context's member objects in place.
 		if (group.members) setMembers(group.members.map((m) => ({ ...m })));
 		setHolderId(group.config?.holderId || ''); // no holder by default — the user picks one
 		setIcon(group.config?.icon || '');
+		setCents(group.config?.showCents !== false);
 		setTransactions(group.transactions || []);
-	}, [group]);
+	}, [group, defaultName]);
 
 	function addMember() {
 		setMembers([...members, { ...memberBase, id: generateId() }]);
@@ -77,19 +83,29 @@ export function GroupConfig() {
 		setFormFields({ ...formFields, [event.target.name]: event.target.value });
 	}
 
+	// The generated name is a placeholder, not something to edit character by character:
+	// focusing it selects the whole thing so typing replaces it outright.
+	function handleNameFocus(event: FocusEvent<HTMLInputElement>) {
+		if (event.target.value === defaultName) event.target.select();
+	}
+
 	function handleGroupSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 
 		const validHolder = members.some((m) => m.id === holderId) ? holderId : '';
 		const updatedGroup: Group = {
 			...group,
-			config: { ...group.config, name: formFields.name, holderId: validHolder, icon },
+			config: { ...group.config, name: formFields.name, holderId: validHolder, icon, showCents: cents },
 			members,
 			transactions,
 		};
 
+		// First save = the event was just created; drop the user where the work happens
+		// instead of leaving them on the settings form hunting for the transactions tab.
+		const justCreated = !group.config?.name;
 		updateGroup(updatedGroup);
 		toast(t('SAVED'));
+		if (justCreated) navigate(`/group/${groupId}/transactions`);
 	}
 
 	return (
@@ -111,6 +127,7 @@ export function GroupConfig() {
 							value={formFields.name}
 							name="name"
 							onChange={handleFieldChange}
+							onFocus={handleNameFocus}
 						/>
 
 						<Label htmlFor="group-holder" className="mt-4 mb-2">
@@ -149,6 +166,18 @@ export function GroupConfig() {
 								</button>
 							))}
 						</div>
+
+						<Label className="mt-4 mb-2">{t('AMOUNTS')}</Label>
+						<label className="border-border/60 hover:bg-muted/40 flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-colors">
+							<input
+								type="checkbox"
+								className="accent-primary size-4"
+								checked={cents}
+								onChange={(e) => setCents(e.target.checked)}
+							/>
+							<span className="text-sm font-medium">{t('SHOW_CENTS')}</span>
+						</label>
+						<p className="text-muted-foreground mt-1.5 text-xs">{t('SHOW_CENTS_HINT')}</p>
 					</CardContent>
 				</Card>
 

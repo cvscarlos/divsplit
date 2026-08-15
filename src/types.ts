@@ -44,6 +44,8 @@ export interface GroupConfig {
 	icon?: string;
 	/** Member who holds the pooled top-up cash (a holder, not an owner). Defaults to the first member. */
 	holderId?: string;
+	/** Show cents in amounts. Turned off for currencies without minor units (yen, …). Defaults to true. */
+	showCents?: boolean;
 	/** @deprecated Renamed to `holderId`; migrated on load. */
 	bankerId?: string;
 }

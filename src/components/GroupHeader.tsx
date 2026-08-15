@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { Settings2, Receipt, History, ArrowLeftRight, Share2 } from 'lucide-react';
+import { Settings2, Receipt, History, ArrowLeftRight, Share2, Pencil, Plus } from 'lucide-react';
 
 import { useGroupContext } from '../context/GroupContext';
 import { ShareDialog } from './ShareDialog';
@@ -25,8 +25,19 @@ export function GroupHeader() {
 	return (
 		<div className="mb-9">
 			<p className="text-muted-foreground text-center text-xs font-semibold tracking-[0.2em] uppercase">{t('EVENT')}</p>
-			<h1 className="mt-1.5 text-center font-sans text-4xl font-semibold tracking-tight sm:text-5xl">
+			<h1 className="mt-1.5 flex items-center justify-center gap-2 text-center font-sans text-4xl font-semibold tracking-tight sm:text-5xl">
 				{group.config?.name || t('UNTITLED_EVENT')}
+				{/* Renaming is a settings thing, but nobody looks for it there — offer it on the name. */}
+				{section !== 'config' && (
+					<Link
+						to={`/group/${groupId}/config`}
+						aria-label={t('EDIT_EVENT')}
+						title={t('EDIT_EVENT')}
+						className="text-muted-foreground hover:text-primary transition-colors"
+					>
+						<Pencil className="size-5" />
+					</Link>
+				)}
 			</h1>
 
 			{currentMember && (
@@ -38,10 +49,26 @@ export function GroupHeader() {
 				</p>
 			)}
 
-			<div className="mt-3 flex justify-center">
+			<div className="mt-3 flex flex-wrap justify-center gap-2">
 				<Button variant="outline" size="sm" onClick={() => setSharing(true)}>
 					<Share2 className="size-4" /> {t('SHARE')}
 				</Button>
+				{/* On a phone the settings form is long and the bottom dock scrolls out of sight,
+				    so the way back to the actual work stays at the top. */}
+				{section === 'config' && (
+					<>
+						<Button asChild variant="outline" size="sm">
+							<Link to={`/group/${groupId}/transactions`}>
+								<Receipt className="size-4" /> {t('TRANSACTIONS')}
+							</Link>
+						</Button>
+						<Button asChild size="sm">
+							<Link to={`/group/${groupId}/transactions/new`}>
+								<Plus className="size-4" /> {t('ADD_TRANSACTION')}
+							</Link>
+						</Button>
+					</>
+				)}
 			</div>
 
 			{sharing && <ShareDialog url={shareUrl} onClose={() => setSharing(false)} />}

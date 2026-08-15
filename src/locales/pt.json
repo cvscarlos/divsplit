@@ -155,5 +155,13 @@
   "AMOUNT": "Valor",
   "MEMBER": "Membro",
   "NOTE": "Nota",
-  "PLEASE_CHOOSE_A_MEMBER_AND_AN_AMOUNT": "Escolha um membro e um valor."
+  "PLEASE_CHOOSE_A_MEMBER_AND_AN_AMOUNT": "Escolha um membro e um valor.",
+  "DEFAULT_EVENT_NAME": "Meu evento",
+  "EDIT_EVENT": "Editar evento",
+  "AMOUNTS": "Valores",
+  "SHOW_CENTS": "Exibir centavos",
+  "SHOW_CENTS_HINT": "Desative para moedas sem centavos (o iene japonês, por exemplo). Os valores são arredondados na exibição.",
+  "CALCULATOR": "Calculadora",
+  "CALCULATOR_HINT": "Some os itens desta pessoa, ex.: 12,50 + 8",
+  "APPLY": "Aplicar"
 }

@@ -30,15 +30,45 @@ export function GroupListTransactions() {
 	}
 
 	const locale = i18n.language.startsWith('pt') ? 'pt-BR' : 'en-US';
+	const formatDate = (date: Transaction['date']) => (date ? new Date(date).toLocaleDateString(locale) : '—');
+
+	// Mobile: a four-column table doesn't fit a phone, so the same rows render as a
+	// tappable list — description on top, date underneath, amount on the right.
+	function renderTransactionItem(transaction: Transaction) {
+		const { id, total, date, description } = transaction;
+		const invalid = !isTransactionBalanced(total, transaction.paidBy, transaction.paidFor);
+		return (
+			<li key={id}>
+				<Link
+					to={`/group/${groupId}/transactions/${id}`}
+					className="hover:bg-muted/40 flex items-center gap-3 px-1 py-3"
+				>
+					<span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
+						<ReceiptText className="size-4" />
+					</span>
+					<span className="min-w-0 flex-1">
+						<span className="flex items-center gap-1.5 font-medium">
+							{invalid && (
+								<span title={t('TX_INVALID')} aria-label={t('TX_INVALID')} className="text-amber-500">
+									<TriangleAlert className="size-4 shrink-0" />
+								</span>
+							)}
+							<span className="truncate">{description}</span>
+						</span>
+						<span className="text-muted-foreground tnum block text-xs">{formatDate(date)}</span>
+					</span>
+					<span className="tnum shrink-0 font-semibold">{formatMoney(total, i18n.language)}</span>
+				</Link>
+			</li>
+		);
+	}
 
 	function renderTransaction(transaction: Transaction) {
 		const { id, total, date, description } = transaction;
 		const invalid = !isTransactionBalanced(total, transaction.paidBy, transaction.paidFor);
 		return (
 			<TableRow key={id} className="cursor-pointer" onClick={() => navigate(`/group/${groupId}/transactions/${id}`)}>
-				<TableCell className="text-muted-foreground tnum">
-					{date ? new Date(date).toLocaleDateString(locale) : '—'}
-				</TableCell>
+				<TableCell className="text-muted-foreground tnum">{formatDate(date)}</TableCell>
 				<TableCell className="font-medium">
 					<span className="inline-flex items-center gap-1.5">
 						{invalid && (
@@ -108,17 +138,22 @@ export function GroupListTransactions() {
 			</CardHeader>
 			<CardContent>
 				{hasTransactions ? (
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<SortHead col="date" label={t('DATE')} />
-								<SortHead col="description" label={t('DESCRIPTION')} />
-								<SortHead col="total" label={t('TOTAL')} align="right" />
-								<TableHead className="text-right">{t('EDIT')}</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>{sorted.map(renderTransaction)}</TableBody>
-					</Table>
+					<>
+						<ul className="divide-border/60 divide-y sm:hidden">{sorted.map(renderTransactionItem)}</ul>
+						<div className="hidden sm:block">
+							<Table>
+								<TableHeader>
+									<TableRow>
+										<SortHead col="date" label={t('DATE')} />
+										<SortHead col="description" label={t('DESCRIPTION')} />
+										<SortHead col="total" label={t('TOTAL')} align="right" />
+										<TableHead className="text-right">{t('EDIT')}</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>{sorted.map(renderTransaction)}</TableBody>
+							</Table>
+						</div>
+					</>
 				) : (
 					<div className="flex flex-col items-center gap-4 py-12 text-center">
 						<span className="bg-muted text-muted-foreground flex size-14 items-center justify-center rounded-full">
