@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { Settings2, Receipt, History, ArrowLeftRight, Share2, Pencil, Plus } from 'lucide-react';
+import { Settings2, Receipt, History, ArrowLeftRight, Share2, Pencil } from 'lucide-react';
 
 import { useGroupContext } from '../context/GroupContext';
+import { isDefaultEventName } from '../utils/tools';
 import { ShareDialog } from './ShareDialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -27,8 +28,9 @@ export function GroupHeader() {
 			<p className="text-muted-foreground text-center text-xs font-semibold tracking-[0.2em] uppercase">{t('EVENT')}</p>
 			<h1 className="mt-1.5 flex items-center justify-center gap-2 text-center font-sans text-4xl font-semibold tracking-tight sm:text-5xl">
 				{group.config?.name || t('UNTITLED_EVENT')}
-				{/* Renaming is a settings thing, but nobody looks for it there — offer it on the name. */}
-				{section !== 'config' && (
+				{/* A nudge to name the event, not permanent chrome: once it has a real name the
+				    pencil goes away and renaming lives in settings, where it belongs. */}
+				{section !== 'config' && isDefaultEventName(group.config?.name) && (
 					<Link
 						to={`/group/${groupId}/config`}
 						aria-label={t('EDIT_EVENT')}
@@ -56,18 +58,11 @@ export function GroupHeader() {
 				{/* On a phone the settings form is long and the bottom dock scrolls out of sight,
 				    so the way back to the actual work stays at the top. */}
 				{section === 'config' && (
-					<>
-						<Button asChild variant="outline" size="sm">
-							<Link to={`/group/${groupId}/transactions`}>
-								<Receipt className="size-4" /> {t('TRANSACTIONS')}
-							</Link>
-						</Button>
-						<Button asChild size="sm">
-							<Link to={`/group/${groupId}/transactions/new`}>
-								<Plus className="size-4" /> {t('ADD_TRANSACTION')}
-							</Link>
-						</Button>
-					</>
+					<Button asChild variant="outline" size="sm">
+						<Link to={`/group/${groupId}/transactions`}>
+							<Receipt className="size-4" /> {t('TRANSACTIONS')}
+						</Link>
+					</Button>
 				)}
 			</div>
 

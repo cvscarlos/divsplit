@@ -1,15 +1,20 @@
 import { Link } from 'react-router-dom';
-import { Moon, Sun, Languages } from 'lucide-react';
+import { Moon, Sun, Monitor, Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { useThemeContext } from '../../context/ThemeContext';
 import { SyncIndicator } from '../SyncIndicator';
 import { Button } from '@/components/ui/button';
 
+// The icon shows the mode you're in, not the one you'd switch to — with three of them,
+// guessing "what happens if I click" from a target icon stops working.
+const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
+const THEME_LABEL = { system: 'THEME_SYSTEM', light: 'THEME_LIGHT', dark: 'THEME_DARK' } as const;
+
 function Header() {
 	const { t, i18n } = useTranslation();
 	const { theme, toggleTheme } = useThemeContext();
-	const isDark = theme === 'dark';
+	const ThemeIcon = THEME_ICON[theme];
 
 	const lang = i18n.resolvedLanguage === 'pt' ? 'pt' : 'en';
 	const toggleLang = () => void i18n.changeLanguage(lang === 'pt' ? 'en' : 'pt');
@@ -51,10 +56,10 @@ function Header() {
 						variant="ghost"
 						size="icon"
 						onClick={toggleTheme}
-						aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-						title={isDark ? 'Light' : 'Dark'}
+						aria-label={`${t('TOGGLE_THEME')} — ${t(THEME_LABEL[theme])}`}
+						title={t(THEME_LABEL[theme])}
 					>
-						{isDark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+						<ThemeIcon className="size-5" />
 					</Button>
 				</div>
 			</div>

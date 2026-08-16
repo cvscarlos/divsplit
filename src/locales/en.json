@@ -163,5 +163,8 @@
   "SHOW_CENTS_HINT": "Turn this off for currencies without cents (the Japanese yen, for example). Amounts are rounded when shown.",
   "CALCULATOR": "Calculator",
   "CALCULATOR_HINT": "Add up this person's items, e.g. 12.50 + 8",
-  "APPLY": "Apply"
+  "APPLY": "Apply",
+  "THEME_SYSTEM": "System theme",
+  "THEME_LIGHT": "Light theme",
+  "THEME_DARK": "Dark theme"
 }

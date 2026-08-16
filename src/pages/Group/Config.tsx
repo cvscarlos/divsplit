@@ -11,6 +11,7 @@ import { generateId } from '../../utils/id';
 import { EVENT_ICONS } from '../../utils/event-icons';
 import { memberInTransactions, reassignMember } from '../../utils/members';
 import { eventToTsv, downloadTsv } from '../../utils/export';
+import { isDefaultEventName } from '../../utils/tools';
 import type { Group, Member, Transaction } from '../../types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -86,7 +87,7 @@ export function GroupConfig() {
 	// The generated name is a placeholder, not something to edit character by character:
 	// focusing it selects the whole thing so typing replaces it outright.
 	function handleNameFocus(event: FocusEvent<HTMLInputElement>) {
-		if (event.target.value === defaultName) event.target.select();
+		if (isDefaultEventName(event.target.value)) event.target.select();
 	}
 
 	function handleGroupSubmit(event: FormEvent<HTMLFormElement>) {

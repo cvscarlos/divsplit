@@ -163,5 +163,8 @@
   "SHOW_CENTS_HINT": "Desative para moedas sem centavos (o iene japonês, por exemplo). Os valores são arredondados na exibição.",
   "CALCULATOR": "Calculadora",
   "CALCULATOR_HINT": "Some os itens desta pessoa, ex.: 12,50 + 8",
-  "APPLY": "Aplicar"
+  "APPLY": "Aplicar",
+  "THEME_SYSTEM": "Tema do sistema",
+  "THEME_LIGHT": "Tema claro",
+  "THEME_DARK": "Tema escuro"
 }
