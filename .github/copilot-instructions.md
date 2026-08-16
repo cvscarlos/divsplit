@@ -21,10 +21,10 @@ DivSplit is a expense splitting application built with a modern web stack.
 ## Application Routes
 The application uses React Router with the following route structure:
 - `/` - Home page
-- `/group/:groupId/:section/:sectionItem?` - Group pages with dynamic sections
+- `/events/:groupId/:section/:sectionItem?` - Group pages with dynamic sections
 
 ## Transactions
-- To create a new transaction: `http://localhost:5173/group/67141168c590fd4767a79f04/transactions/new`
+- To create a new transaction: `http://localhost:5173/events/67141168c590fd4767a79f04/transactions/new`
 - On the transaction page, there is a button to load sample data
 - Sample data is available in `frontend/demo_data.json` which includes:
   - Group header information

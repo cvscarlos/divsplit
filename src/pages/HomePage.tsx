@@ -13,7 +13,7 @@ function HomePage() {
 	const { groupList } = useApiListGroups();
 	const hasGroups = groupList.length > 0;
 
-	const createGroup = () => navigate(`/group/${generateId()}/config`);
+	const createGroup = () => navigate(`/events/${generateId()}/config`);
 	const seeGroups = () => navigate('/events');
 
 	return (

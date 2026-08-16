@@ -166,7 +166,7 @@ Scripts: `npm run dev`, `build` (`tsc -b && vite build`), `test` (`vitest run`),
 - Pages (`pages/`): `HomePage` (landing + events grid), `EventsPage` (clean events list), `Group/Config`, `Group/Transaction` (hosts auto-split; color-codes paid-by vs consumed-by; blocks unbalanced saves), `Group/ListTransactions`, `Group/Settlement`, `Group/TopUp`, `Group/History` (version timeline + restore), `NotFound`.
 - `components/GroupPageWrapper.tsx` — wraps a group route in `GroupProvider`, **shows the `IdentityGate` until you've picked who you are**, then dispatches `:section`, shows the empty-group prompt, mounts `Debug`.
 - `components/IdentityGate.tsx` — the "Who are you?" step (pick a member / add yourself / name a new event).
-- `components/ShareDialog.tsx` — copy/native-share the short private event link (`/group/:id`) with a "share only with paying members" warning.
+- `components/ShareDialog.tsx` — copy/native-share the short private event link (`/events/:id`) with a "share only with paying members" warning.
 - `components/SyncIndicator.tsx` — header cloud icon reflecting the `sync.ts` status store.
 - `components/EventsGrid.tsx` — the vibrant event cards used by the landing and `EventsPage`.
 - `Header` (logo + EVENTS link + sync indicator + language selector + theme toggle), `GroupHeader` (tab nav + "You: <name>" + Share), `Avatar` (DiceBear "thumbs", local), `Loading`, `Container`, `CardGroup`, `CardContainer`, `Debug`.
@@ -175,21 +175,22 @@ Scripts: `npm run dev`, `build` (`tsc -b && vite build`), `test` (`vitest run`),
 
 ## 5. Route Structure
 
-SPA, client-side routing only (Vercel rewrites non-asset, non-`api/` paths to `index.html`). The main dynamic route is `/group/:groupId/:section/:sectionItem?`; `GroupPageWrapper` switches on `section`.
+SPA, client-side routing only (Vercel rewrites non-asset, non-`api/` paths to `index.html`). The main dynamic route is `/events/:groupId/:section/:sectionItem?`; `GroupPageWrapper` switches on `section`.
 
 | Path | Renders |
 |---|---|
 | `/` | `HomePage` (landing + events grid) |
 | `/events` | `EventsPage` (clean events list) |
-| `/group/:groupId` | redirect → `/group/:groupId/transactions` (short share link) |
-| `/group/:groupId/config` | `GroupConfig` (name, members, top-holder) |
-| `/group/:groupId/topup` | `GroupTopUp` (record a top-up) |
-| `/group/:groupId/transactions[/:id\|new]` | transactions list / `GroupTransaction` |
-| `/group/:groupId/settlement` | `GroupSettlement` (balances + transfers) |
-| `/group/:groupId/history` | `GroupHistory` (version timeline, attributed, with per-action revert) |
+| `/events/:groupId` | redirect → `/events/:groupId/transactions` (short share link) |
+| `/events/:groupId/config` | `GroupConfig` (name, members, top-holder) |
+| `/events/:groupId/topup` | `GroupTopUp` (record a top-up) |
+| `/events/:groupId/transactions[/:id\|new]` | transactions list / `GroupTransaction` |
+| `/events/:groupId/settlement` | `GroupSettlement` (balances + transfers) |
+| `/events/:groupId/history` | `GroupHistory` (version timeline, attributed, with per-action revert) |
+| `/group/*` | redirect → the same path under `/events/` (links shared before the rename) |
 | `*` | `NotFound` |
 
-Opening any `/group/:groupId/*` path shows the **`IdentityGate`** first if this device hasn't picked a member for that event.
+Opening any `/events/:groupId/*` path shows the **`IdentityGate`** first if this device hasn't picked a member for that event.
 
 ---
 

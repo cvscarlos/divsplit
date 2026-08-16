@@ -106,7 +106,7 @@ export function GroupConfig() {
 		const justCreated = !group.config?.name;
 		updateGroup(updatedGroup);
 		toast(t('SAVED'));
-		if (justCreated) navigate(`/group/${groupId}/transactions`);
+		if (justCreated) navigate(`/events/${groupId}/transactions`);
 	}
 
 	return (

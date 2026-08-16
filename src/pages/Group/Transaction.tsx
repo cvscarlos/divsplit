@@ -198,7 +198,7 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 			}
 			updateGroup(updatedGroup);
 			toast(t('SAVED'));
-			navigate(`/group/${groupId}/transactions`);
+			navigate(`/events/${groupId}/transactions`);
 		} catch (err) {
 			console.error('Error submitting transaction:', err);
 			setError(t('SAVE_ERROR'));
@@ -213,7 +213,7 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 		};
 		updateGroup(updatedGroup);
 		toast(t('DELETED'));
-		navigate(`/group/${groupId}/transactions`);
+		navigate(`/events/${groupId}/transactions`);
 	}
 
 	function membersList(listType: ListType) {
@@ -454,7 +454,7 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 							{error || t('SPLIT_NOT_BALANCED')}
 						</p>
 					)}
-					<Button type="button" variant="outline" size="lg" onClick={() => navigate(`/group/${groupId}/transactions`)}>
+					<Button type="button" variant="outline" size="lg" onClick={() => navigate(`/events/${groupId}/transactions`)}>
 						{t('CANCEL')}
 					</Button>
 					<Button type="submit" size="lg">

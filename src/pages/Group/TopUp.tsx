@@ -49,7 +49,7 @@ export function GroupTopUp() {
 			paidFor: {},
 		};
 		updateGroup({ ...group, transactions: [...(group.transactions || []), txn] });
-		navigate(`/group/${groupId}/settlement`);
+		navigate(`/events/${groupId}/settlement`);
 	}
 
 	return (

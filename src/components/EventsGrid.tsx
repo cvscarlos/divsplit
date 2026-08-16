@@ -13,7 +13,7 @@ export function EventsGrid() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { groupList, loading } = useApiListGroups();
-	const createGroup = () => navigate(`/group/${generateId()}/config`);
+	const createGroup = () => navigate(`/events/${generateId()}/config`);
 
 	return (
 		<section id="events-grid" className="mx-auto max-w-5xl px-4 py-16 sm:px-6">

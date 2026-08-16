@@ -40,7 +40,7 @@ export function GroupListTransactions() {
 		return (
 			<li key={id}>
 				<Link
-					to={`/group/${groupId}/transactions/${id}`}
+					to={`/events/${groupId}/transactions/${id}`}
 					className="hover:bg-muted/40 flex items-center gap-3 px-1 py-3"
 				>
 					<span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
@@ -67,7 +67,7 @@ export function GroupListTransactions() {
 		const { id, total, date, description } = transaction;
 		const invalid = !isTransactionBalanced(total, transaction.paidBy, transaction.paidFor);
 		return (
-			<TableRow key={id} className="cursor-pointer" onClick={() => navigate(`/group/${groupId}/transactions/${id}`)}>
+			<TableRow key={id} className="cursor-pointer" onClick={() => navigate(`/events/${groupId}/transactions/${id}`)}>
 				<TableCell className="text-muted-foreground tnum">{formatDate(date)}</TableCell>
 				<TableCell className="font-medium">
 					<span className="inline-flex items-center gap-1.5">
@@ -86,7 +86,7 @@ export function GroupListTransactions() {
 						variant="ghost"
 						size="icon"
 						className="text-muted-foreground hover:text-primary size-8"
-						onClick={() => navigate(`/group/${groupId}/transactions/${id}`)}
+						onClick={() => navigate(`/events/${groupId}/transactions/${id}`)}
 						aria-label={`Edit ${description}`}
 					>
 						<Pencil className="size-4" />
@@ -130,7 +130,7 @@ export function GroupListTransactions() {
 				<CardTitle>{t('TRANSACTIONS')}</CardTitle>
 				{hasTransactions && (
 					<Button asChild size="sm">
-						<Link to={`/group/${groupId}/transactions/new`}>
+						<Link to={`/events/${groupId}/transactions/new`}>
 							<Plus /> {t('ADD_TRANSACTION')}
 						</Link>
 					</Button>
@@ -161,7 +161,7 @@ export function GroupListTransactions() {
 						</span>
 						<p className="text-muted-foreground">{t('NO_TRANSACTIONS_FOUND')}</p>
 						<Button asChild>
-							<Link to={`/group/${groupId}/transactions/new`}>
+							<Link to={`/events/${groupId}/transactions/new`}>
 								<Plus /> {t('ADD_TRANSACTION')}
 							</Link>
 						</Button>

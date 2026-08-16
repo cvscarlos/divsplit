@@ -14,7 +14,7 @@ import { subscribeSync, getSyncStatus, syncNow } from '../utils/sync';
 export function SyncIndicator() {
 	const { t } = useTranslation();
 	const status = useSyncExternalStore(subscribeSync, getSyncStatus, getSyncStatus);
-	const groupId = useMatch('/group/:groupId/*')?.params.groupId;
+	const groupId = useMatch('/events/:groupId/*')?.params.groupId;
 
 	const map = {
 		synced: { Icon: CloudCheck, label: t('ALL_CHANGES_SAVED'), spin: false },

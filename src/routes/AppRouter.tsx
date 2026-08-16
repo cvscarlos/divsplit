@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 import HomePage from '../pages/HomePage';
@@ -12,6 +12,16 @@ import { NotFound } from '../pages/NotFound';
 const Boxed = ({ children }: { children: ReactNode }) => (
 	<main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">{children}</main>
 );
+
+/**
+ * Events used to live under `/group/:groupId`. Those links were shared by hand — in chats,
+ * in bookmarks — so they have to keep working; the whole tail is carried over unchanged.
+ */
+const LegacyGroupRedirect = () => {
+	const rest = useParams()['*'] ?? '';
+	const { search, hash } = useLocation();
+	return <Navigate to={`/events/${rest}${search}${hash}`} replace />;
+};
 
 const AppRouter = () => {
 	return (
@@ -37,15 +47,16 @@ const AppRouter = () => {
 					}
 				/>
 				{/* Short share link → land on the transactions tab. */}
-				<Route path="/group/:groupId" element={<Navigate to="transactions" replace />} />
+				<Route path="/events/:groupId" element={<Navigate to="transactions" replace />} />
 				<Route
-					path="/group/:groupId/:section/:sectionItem?"
+					path="/events/:groupId/:section/:sectionItem?"
 					element={
 						<Boxed>
 							<GroupPageWrapper />
 						</Boxed>
 					}
 				/>
+				<Route path="/group/*" element={<LegacyGroupRedirect />} />
 				<Route
 					path="*"
 					element={

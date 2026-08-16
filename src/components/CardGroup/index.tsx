@@ -18,7 +18,7 @@ const VARIANTS: { bg: string; icon: LucideIcon }[] = [
 
 function CardGroup({ group, index = 0 }: { group: GroupListItem; index?: number }) {
 	const navigate = useNavigate();
-	const open = () => navigate(`/group/${group.id}/transactions`);
+	const open = () => navigate(`/events/${group.id}/transactions`);
 	const variant = VARIANTS[index % VARIANTS.length];
 	const bg = variant.bg;
 	// User-chosen icon if set, else the paired one for this card's colour slot.

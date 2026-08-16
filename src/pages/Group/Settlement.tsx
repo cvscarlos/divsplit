@@ -272,7 +272,7 @@ export function GroupSettlement() {
 					<CardHeader className="flex-row items-center justify-between gap-4 space-y-0">
 						<CardTitle>{t('TOP_UPS')}</CardTitle>
 						<Button asChild size="sm">
-							<Link to={`/group/${groupId}/topup`}>
+							<Link to={`/events/${groupId}/topup`}>
 								<PiggyBank /> {t('ADD_TOPUP')}
 							</Link>
 						</Button>

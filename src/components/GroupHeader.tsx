@@ -14,7 +14,7 @@ export function GroupHeader() {
 	const { t } = useTranslation();
 	const { groupId, section } = useParams();
 	const [sharing, setSharing] = useState(false);
-	const shareUrl = `${window.location.origin}/group/${groupId}`;
+	const shareUrl = `${window.location.origin}/events/${groupId}`;
 
 	const tabs = [
 		{ key: 'transactions', label: t('TRANSACTIONS'), icon: Receipt },
@@ -32,7 +32,7 @@ export function GroupHeader() {
 				    pencil goes away and renaming lives in settings, where it belongs. */}
 				{section !== 'config' && isDefaultEventName(group.config?.name) && (
 					<Link
-						to={`/group/${groupId}/config`}
+						to={`/events/${groupId}/config`}
 						aria-label={t('EDIT_EVENT')}
 						title={t('EDIT_EVENT')}
 						className="text-muted-foreground hover:text-primary transition-colors"
@@ -59,7 +59,7 @@ export function GroupHeader() {
 				    so the way back to the actual work stays at the top. */}
 				{section === 'config' && (
 					<Button asChild variant="outline" size="sm">
-						<Link to={`/group/${groupId}/transactions`}>
+						<Link to={`/events/${groupId}/transactions`}>
 							<Receipt className="size-4" /> {t('TRANSACTIONS')}
 						</Link>
 					</Button>
@@ -77,7 +77,7 @@ export function GroupHeader() {
 						return (
 							<Link
 								key={tab.key}
-								to={`/group/${groupId}/${tab.key}`}
+								to={`/events/${groupId}/${tab.key}`}
 								aria-current={active ? 'page' : undefined}
 								className={cn(
 									'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
@@ -100,7 +100,7 @@ export function GroupHeader() {
 					return (
 						<Link
 							key={tab.key}
-							to={`/group/${groupId}/${tab.key}`}
+							to={`/events/${groupId}/${tab.key}`}
 							aria-current={active ? 'page' : undefined}
 							className={cn(
 								'flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors',
