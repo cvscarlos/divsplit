@@ -187,7 +187,7 @@ SPA, client-side routing only (Vercel rewrites non-asset, non-`api/` paths to `i
 | `/events/:groupId/transactions[/:id\|new]` | transactions list / `GroupTransaction` |
 | `/events/:groupId/settlement` | `GroupSettlement` (balances + transfers) |
 | `/events/:groupId/history` | `GroupHistory` (version timeline, attributed, with per-action revert) |
-| `/group/*` | redirect → the same path under `/events/` (links shared before the rename) |
+| `/group/*`, `/event/*` | redirect → the same path under `/events/` (the pre-rename prefix, and the singular) |
 | `*` | `NotFound` |
 
 Opening any `/events/:groupId/*` path shows the **`IdentityGate`** first if this device hasn't picked a member for that event.

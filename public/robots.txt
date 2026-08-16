@@ -2,6 +2,7 @@ User-agent: *
 # Event links are private (anyone with the link can view/edit) — keep them out of search engines.
 # The trailing slash matters: it hides /events/<id>/… while leaving the /events page crawlable.
 Disallow: /events/
-# Legacy path, still redirecting.
+# Aliases that redirect into /events/.
 Disallow: /group/
+Disallow: /event/
 Allow: /

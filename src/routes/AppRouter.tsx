@@ -14,13 +14,14 @@ const Boxed = ({ children }: { children: ReactNode }) => (
 );
 
 /**
- * Events used to live under `/group/:groupId`. Those links were shared by hand — in chats,
- * in bookmarks — so they have to keep working; the whole tail is carried over unchanged.
+ * Funnels the other spellings of the event space into `/events/…`, carrying the whole tail
+ * over unchanged: `/group/:id` is where events used to live and those links were shared by
+ * hand, and `/event/:id` is the singular anyone would type from memory.
  */
-const LegacyGroupRedirect = () => {
+const EventsRedirect = () => {
 	const rest = useParams()['*'] ?? '';
 	const { search, hash } = useLocation();
-	return <Navigate to={`/events/${rest}${search}${hash}`} replace />;
+	return <Navigate to={`/events${rest ? `/${rest}` : ''}${search}${hash}`} replace />;
 };
 
 const AppRouter = () => {
@@ -56,7 +57,8 @@ const AppRouter = () => {
 						</Boxed>
 					}
 				/>
-				<Route path="/group/*" element={<LegacyGroupRedirect />} />
+				<Route path="/group/*" element={<EventsRedirect />} />
+				<Route path="/event/*" element={<EventsRedirect />} />
 				<Route
 					path="*"
 					element={
