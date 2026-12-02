@@ -23,8 +23,14 @@ const ROOT_KEYS: RootKey[] = ['config', 'members', 'transactions'];
  * root key syncs independently; a newer local key is never overwritten by a stale server read,
  * and if the server is behind we push our copy back up (self-heal). Full DAG merge would go here
  * only if concurrent offline editing of the *same* key ever needs true reconciliation.
+ *
+ * **Server failures:** a push or pull that gets no healthy answer while the device is online
+ * (5xx, unreadable response, fetch throwing) turns the status to `error`, and it stays there
+ * until a later round-trip succeeds — "synced" must never be shown on the strength of an
+ * empty outbox alone. A 404 for the event projection is healthy: the server just doesn't
+ * have the event yet.
  */
-export type SyncStatus = 'synced' | 'syncing' | 'pending' | 'offline';
+export type SyncStatus = 'synced' | 'syncing' | 'pending' | 'offline' | 'error';
 
 const outbox = localforage.createInstance({ name: 'outbox' });
 // Same named stores as use-api.ts / versioning.ts — localforage shares them by name,
@@ -74,21 +80,22 @@ function bumpData(): void {
 
 const online = (): boolean => typeof navigator === 'undefined' || navigator.onLine;
 
+// The last round-trip failed on the server side; cleared by the next one that succeeds.
+let serverError = false;
+// The event whose pull failed, so the periodic backstop can retry it until the server answers.
+let failedPull = '';
+
 async function refreshStatus(): Promise<void> {
 	const pending = await outbox.length();
-	setStatus(online() ? (pending > 0 ? 'pending' : 'synced') : 'offline');
+	setStatus(online() ? (serverError ? 'error' : pending > 0 ? 'pending' : 'synced') : 'offline');
 }
 
 // --- flush ---
 let flushing = false;
 
 async function flush(): Promise<void> {
-	if (flushing || !online()) {
+	if (flushing || !online() || (await outbox.length()) === 0) {
 		await refreshStatus();
-		return;
-	}
-	if ((await outbox.length()) === 0) {
-		setStatus('synced');
 		return;
 	}
 
@@ -110,10 +117,12 @@ async function flush(): Promise<void> {
 					body: JSON.stringify({ change: payload.change, core: payload.core, keyUpdatedAt: payload.keyUpdatedAt }),
 				});
 			} catch {
-				break; // network dropped mid-flush — stop, retry on the next trigger
+				serverError = online(); // a throw while online is the backend, not the connection
+				break; // stop, retry on the next trigger
 			}
-			if (res.ok) await outbox.removeItem(key);
-			else break; // server error — leave it queued and retry later
+			serverError = !res.ok;
+			if (serverError) break; // leave it queued and retry later
+			await outbox.removeItem(key);
 		}
 	} finally {
 		flushing = false;
@@ -265,12 +274,16 @@ async function runPull(eventId: string): Promise<boolean> {
 				fetch(`/api/event?id=${encodeURIComponent(eventId)}`),
 				fetch(`/api/changes?eventId=${encodeURIComponent(eventId)}`),
 			]);
-			if (!cRes.ok || (!pRes.ok && pRes.status !== 404)) return false; // real error → bail
+			if (!cRes.ok || (!pRes.ok && pRes.status !== 404)) throw new Error('sync backend failed');
 			changes = ((await cRes.json()) as { changes?: RemoteChange[] }).changes || [];
 			// 404 = the event isn't on the server yet (not an error) → leave projection undefined.
 			projection = pRes.status === 404 ? undefined : ((await pRes.json()) as { event?: typeof projection }).event;
+			serverError = false;
+			failedPull = '';
 		} catch {
-			return false; // offline / backend down
+			serverError = online(); // a throw while online is the backend, not the connection
+			failedPull = eventId;
+			return false;
 		}
 		if (!projection) {
 			await backfillToServer(eventId); // server doesn't have it but we do → upload our copy
@@ -311,5 +324,7 @@ if (typeof window !== 'undefined') {
 	addEventListener('online', () => void flush());
 	addEventListener('offline', () => void refreshStatus());
 	void flush(); // drain anything left from a previous session
-	setInterval(() => void flush(), 20_000); // backstop for transient server errors
+	// Backstop for transient server errors: retry the queued pushes, and the pull that failed
+	// (it pushes first), so an open event recovers by itself once the server is back.
+	setInterval(() => void (failedPull ? pull(failedPull) : flush()), 20_000);
 }

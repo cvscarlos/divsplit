@@ -17,6 +17,7 @@
   "WAITING_TO_SYNC": "Waiting to sync",
   "SYNC_NOW": "Sync now",
   "OFFLINE_SAVED_ON_THIS_DEVICE": "Offline — saved on this device",
+  "SYNC_ERROR": "Can't reach the server — changes are saved on this device",
   "MAIN_SUB_TITLE": "Avoid worries when splitting expenses among friends",
   "HERO_LINE1": "Split expenses,",
   "HERO_ACCENT": "drama-free.",

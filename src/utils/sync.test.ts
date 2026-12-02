@@ -1,7 +1,48 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
-import { remoteChangesToVersions, mergeByKey } from './sync';
+import { remoteChangesToVersions, mergeByKey, pull, getSyncStatus } from './sync';
 import type { Group } from '../types';
+
+// IndexedDB doesn't exist under node: back each localforage store with a Map.
+vi.mock('localforage', () => ({
+	default: {
+		createInstance: () => {
+			const items = new Map<string, unknown>();
+			return {
+				getItem: async (key: string) => items.get(key) ?? null,
+				setItem: async (key: string, value: unknown) => items.set(key, value),
+				removeItem: async (key: string) => void items.delete(key),
+				length: async () => items.size,
+				iterate: async (fn: (value: unknown, key: string) => void) => items.forEach(fn),
+			};
+		},
+	},
+}));
+
+const respondWith = (handler: (url: string) => Response) => {
+	vi.stubGlobal('navigator', { onLine: true });
+	vi.stubGlobal('fetch', async (url: string) => handler(url));
+};
+const healthy = (url: string) =>
+	Response.json(url.startsWith('/api/event') ? { event: { config: { name: 'Trip' } } } : { changes: [] });
+
+describe('sync status when the server fails', () => {
+	it('shows an error after a failed pull and keeps it until a round-trip succeeds', async () => {
+		respondWith(() => new Response('FUNCTION_INVOCATION_FAILED', { status: 500 }));
+		await pull('e1');
+		expect(getSyncStatus()).toBe('error');
+
+		respondWith(healthy);
+		await pull('e1');
+		expect(getSyncStatus()).toBe('synced');
+	});
+
+	it('treats an event the server does not have yet (404) as healthy, not as an error', async () => {
+		respondWith((url) => (url.startsWith('/api/event') ? new Response('', { status: 404 }) : healthy(url)));
+		await pull('e2');
+		expect(getSyncStatus()).toBe('synced');
+	});
+});
 
 // Transactions/members are opaque to the merge, so the test uses minimal stand-ins.
 const local = (over: Record<string, unknown>): Group =>
