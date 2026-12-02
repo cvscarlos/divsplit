@@ -114,7 +114,7 @@ transitions. No floating/orbital/scan-line/parallax loops (these were removed).
   pill (uppercase, tracked). `outline`/`ghost` for low emphasis.
 - **Card** — `card` surface, `border`, radius `lg`/`xl`, soft shadow.
 - **Avatars** — auto-generated **DiceBear "thumbs"** faces, rendered **locally/offline**
-  via `@dicebear/core` + `@dicebear/collection` (no remote API). Deterministic per name.
+  via `@dicebear/core` + `@dicebear/styles` (no remote API). Deterministic per name.
 - **Event section nav** — desktop: a centered **pill/segmented group** on a soft
   `muted`/`accent` track (`hidden sm:flex`). Mobile: a **fixed bottom dock** (native
   app-style tab bar, `sm:hidden`) with icon + label per section; content gets bottom

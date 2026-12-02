@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { createAvatar } from '@dicebear/core';
-import { thumbs } from '@dicebear/collection';
+import { Avatar as DiceBearAvatar, Style } from '@dicebear/core/lite';
+import thumbs from '@dicebear/styles/thumbs.json';
 
 import { cn } from '@/lib/utils';
 
@@ -8,16 +8,16 @@ import { cn } from '@/lib/utils';
 // Same palette/style as the original DiceBear "thumbs" avatars.
 const backgroundColor = ['ccffb2', 'feff9e', 'aaebf9', 'f5c1ff'];
 const shapeColor = ['ffe554', 'f498bf', '6accd9', 'ed4a9b', '6d4399', '73b06f', '0c8f8f', '405059'];
+const style = new Style(thumbs);
 
 export function Avatar({ name, className }: { name: string; className?: string }) {
 	const uri = useMemo(
 		() =>
-			createAvatar(thumbs, {
+			new DiceBearAvatar(style, {
 				seed: name || '?',
-				radius: 50,
+				borderRadius: 50,
 				backgroundColor,
 				shapeColor,
-				shapeOffsetX: [5],
 			}).toDataUri(),
 		[name],
 	);

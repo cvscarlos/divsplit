@@ -97,7 +97,7 @@ The local model is **event-sourced** (append-only reversible deltas + a state fo
 | Styling | **Tailwind CSS v4** (`@tailwindcss/vite`, CSS-first `@theme`) + **shadcn/ui** primitives |
 | Icons | **lucide-react** |
 | Fonts | self-hosted via **@fontsource** (sans-serif only: Hanken Grotesk / JetBrains Mono) |
-| Avatars | **@dicebear/core** + **@dicebear/collection** ("thumbs"), generated **locally** (no remote API) |
+| Avatars | **@dicebear/core** + **@dicebear/styles** ("thumbs"), generated **locally** (no remote API) |
 | Versioning / diff | **jsondiffpatch** (reversible deltas for the version history) |
 | PWA / offline shell | **vite-plugin-pwa** (Workbox service worker + web manifest) |
 | i18n | **i18next** + **react-i18next** + browser language detector (EN / pt-BR, switchable in the header) |
