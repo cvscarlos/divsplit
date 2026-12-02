@@ -30,9 +30,10 @@ export function connectDb(): Promise<typeof mongoose> {
 			serverSelectionTimeoutMS: 8000, // fail fast instead of hanging the function if Atlas is waking
 			maxPoolSize: 5, // a mostly-idle serverless backend never needs a big pool
 		})
-		.catch((err) => {
+		// eslint-disable-next-line unicorn/prefer-await -- the cached promise itself is shared by concurrent requests
+		.catch((error) => {
 			cached = null; // never cache a failed connection — let the next request retry
-			throw err;
+			throw error;
 		});
 
 	return cached;

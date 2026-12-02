@@ -63,11 +63,11 @@ function groupStandardize(group?: Group | null): Group {
 	// the holder). Deterministic id keeps it idempotent across reloads.
 	const members = standardized.members || [];
 	const legacy = members.filter((m) => (m.prepaid || 0) > 0);
-	if (legacy.length) {
+	if (legacy.length > 0) {
 		standardized.transactions ||= [];
 		for (const m of legacy) {
 			const id = `topup-legacy-${m.id}`;
-			if (!standardized.transactions.some((tx) => tx.id === id)) {
+			if (standardized.transactions.every((tx) => tx.id !== id)) {
 				standardized.transactions.unshift({
 					id,
 					type: 'topup',
@@ -128,11 +128,11 @@ export function useApiGetGroup(groupId: string | undefined): UseApiGetGroup {
 		const run = () => void pull(groupId);
 		run();
 		const onFocus = () => document.visibilityState === 'visible' && run();
-		window.addEventListener('online', run);
-		window.addEventListener('visibilitychange', onFocus);
+		addEventListener('online', run);
+		addEventListener('visibilitychange', onFocus);
 		return () => {
-			window.removeEventListener('online', run);
-			window.removeEventListener('visibilitychange', onFocus);
+			removeEventListener('online', run);
+			removeEventListener('visibilitychange', onFocus);
 		};
 	}, [groupId]);
 
@@ -141,8 +141,7 @@ export function useApiGetGroup(groupId: string | undefined): UseApiGetGroup {
 		setLoading(true);
 
 		const fetchData = async () => {
-			if (abort) return;
-			if (!groupId) return;
+			if (abort || !groupId) return;
 
 			if (dataToSave) {
 				const prev = await groupStore.getItem<Group>(groupId);
@@ -150,10 +149,10 @@ export function useApiGetGroup(groupId: string | undefined): UseApiGetGroup {
 				// Stamp each root key the user actually changed (device clock) so sync can do per-key
 				// last-writer-wins and a stale server read never clobbers a newer local value.
 				const now = Date.now();
-				const keyUpdatedAt: Partial<Record<RootKey, number>> = { ...(prev?.keyUpdatedAt || {}) };
-				(['config', 'members', 'transactions'] as RootKey[]).forEach((k) => {
+				const keyUpdatedAt: Partial<Record<RootKey, number>> = { ...prev?.keyUpdatedAt };
+				for (const k of ['config', 'members', 'transactions'] as RootKey[]) {
 					if (JSON.stringify(prev?.[k] ?? null) !== JSON.stringify(toSave[k] ?? null)) keyUpdatedAt[k] = now;
-				});
+				}
 				toSave.keyUpdatedAt = keyUpdatedAt;
 				await groupStore.setItem(groupId, toSave);
 				const memberId = getEventMemberId(groupId);
@@ -172,9 +171,8 @@ export function useApiGetGroup(groupId: string | undefined): UseApiGetGroup {
 
 			// Fresh visitor opening a shared link: nothing local yet, so pull the
 			// server state first so the identity gate can show the existing members.
-			if (isEmptyGroup(group)) {
-				if (await pull(groupId)) group = groupStandardize(await groupStore.getItem<Group>(groupId));
-			}
+			if (isEmptyGroup(group) && (await pull(groupId)))
+				group = groupStandardize(await groupStore.getItem<Group>(groupId));
 
 			// Opening any event (even one that arrived via a pull, not a local save) lists it on
 			// home/events — works offline too, since it indexes whatever is already local.

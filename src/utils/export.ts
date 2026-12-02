@@ -21,14 +21,14 @@ function money(n: number, lng: string): string {
 }
 function dateStr(d: string | Date, lng: string): string {
 	const date = new Date(d);
-	return isNaN(date.getTime()) ? '' : date.toLocaleDateString(lng.startsWith('pt') ? 'pt-BR' : 'en-US');
+	return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(lng.startsWith('pt') ? 'pt-BR' : 'en-US');
 }
 
 export function eventToTsv(group: Group, t: Translate, lng: string): string {
 	const members = group.members ?? [];
 	const names = members.map((m) => m.name);
 	const txns = group.transactions ?? [];
-	const blanks = Array(Math.max(0, members.length - 1)).fill('');
+	const blanks = Array.from({ length: Math.max(0, members.length - 1) }, () => '');
 
 	// Section 1 — prepaid (sum of each member's top-ups).
 	const prepaid: Record<string, number> = {};
@@ -43,20 +43,19 @@ export function eventToTsv(group: Group, t: Translate, lng: string): string {
 	// Section 3 — everything that isn't a top-up (expenses + recorded transfers).
 	const rows = txns.filter((tx) => tx.type !== 'topup');
 
-	const lines: string[] = [];
-	lines.push(`DivSplit — ${group.config?.name || t('UNTITLED_EVENT')}`);
-	lines.push('');
+	const lines: string[] = [
+		`DivSplit — ${group.config?.name || t('UNTITLED_EVENT')}`,
+		'',
 
-	lines.push([t('TOP_UPS'), ...names].join(TAB));
-	lines.push(['', ...members.map((m) => money(prepaid[m.id] || 0, lng))].join(TAB));
-	lines.push('');
+		[t('TOP_UPS'), ...names].join(TAB),
+		['', ...members.map((m) => money(prepaid[m.id] || 0, lng))].join(TAB),
+		'',
 
-	lines.push([t('BALANCES'), ...names].join(TAB));
-	lines.push(['', ...members.map((m) => money(balanceById.get(m.id) || 0, lng))].join(TAB));
-	lines.push('');
+		[t('BALANCES'), ...names].join(TAB),
+		['', ...members.map((m) => money(balanceById.get(m.id) || 0, lng))].join(TAB),
+		'',
 
-	lines.push(t('TRANSACTIONS'));
-	lines.push(
+		t('TRANSACTIONS'),
 		[
 			t('DESCRIPTION'),
 			t('AMOUNT'),
@@ -68,14 +67,14 @@ export function eventToTsv(group: Group, t: Translate, lng: string): string {
 			t('EXPORT_EACH_OWES'),
 			...blanks,
 		].join(TAB),
-	);
-	lines.push(['', '', '', ...names, ...names, ...names].join(TAB));
-	for (const tx of rows) {
-		const paidBy = members.map((m) => (tx.paidBy?.[m.id] ? money(tx.paidBy[m.id], lng) : ''));
-		const split = members.map((m) => (tx.paidFor && m.id in tx.paidFor ? 'TRUE' : 'FALSE'));
-		const share = members.map((m) => (tx.paidFor && m.id in tx.paidFor ? money(tx.paidFor[m.id] || 0, lng) : ''));
-		lines.push([tx.description, money(tx.total, lng), dateStr(tx.date, lng), ...paidBy, ...split, ...share].join(TAB));
-	}
+		['', '', '', ...names, ...names, ...names].join(TAB),
+		...rows.map((tx) => {
+			const paidBy = members.map((m) => (tx.paidBy?.[m.id] ? money(tx.paidBy[m.id], lng) : ''));
+			const split = members.map((m) => (tx.paidFor && m.id in tx.paidFor ? 'TRUE' : 'FALSE'));
+			const share = members.map((m) => (tx.paidFor && m.id in tx.paidFor ? money(tx.paidFor[m.id] || 0, lng) : ''));
+			return [tx.description, money(tx.total, lng), dateStr(tx.date, lng), ...paidBy, ...split, ...share].join(TAB);
+		}),
+	];
 
 	return lines.join('\n');
 }

@@ -54,9 +54,10 @@ export function computeBalances(group: Group): MemberBalance[] {
 
 /** Total money currently held in the pot (sum of all top-up transactions). */
 export function topupTotal(group: Group): number {
-	return round(
-		(group.transactions || []).filter((tx) => tx.type === 'topup').reduce((sum, tx) => plus(sum, tx.total), 0),
-	);
+	const transactions = group.transactions || [];
+	let total = 0;
+	for (const tx of transactions) if (tx.type === 'topup') total = plus(total, tx.total);
+	return round(total);
 }
 
 interface EffectiveEntry {

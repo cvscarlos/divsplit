@@ -29,7 +29,7 @@ export default function ThemeProvider({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		localStorage.setItem('divsplit_theme', jsonStringifySafe(theme));
-		const media = window.matchMedia(DARK_QUERY);
+		const media = matchMedia(DARK_QUERY);
 		const apply = () =>
 			document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && media.matches));
 		apply();

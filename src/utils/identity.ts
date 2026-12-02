@@ -54,7 +54,6 @@ export function needsIdentityGate(
 	currentMember: Member | undefined,
 	memberCount: number,
 ): boolean {
-	if (!currentMemberId) return true;
-	if (memberCount > 0 && !currentMember) return true; // stored id is stale
-	return false;
+	// No stored id, or a stored id that no longer matches a member (stale).
+	return !currentMemberId || (!currentMember && memberCount > 0);
 }

@@ -13,13 +13,17 @@ const IS_OP = /^[+\-*/]$/;
  * or malformed, so the UI can just show a dash instead of an error.
  */
 export function evalExpression(input: string): number | null {
-	const src = input.replace(/,/g, '.').replace(/\s+/g, '');
+	const src = input.replaceAll(',', '.').replaceAll(/\s+/g, '');
 	const tokens = src.match(TOKEN);
-	// Reject anything the tokenizer had to skip over (letters, parens, "1..2", …).
-	if (!tokens || tokens.join('') !== src) return null;
-	// A valid expression is number (operator number)* — always an odd token count.
-	if (tokens.length % 2 === 0) return null;
-	if (tokens.some((token, i) => IS_OP.test(token) !== (i % 2 === 1))) return null;
+	if (
+		// Reject anything the tokenizer had to skip over (letters, parens, "1..2", …).
+		!tokens ||
+		tokens.join('') !== src ||
+		// A valid expression is number (operator number)* — always an odd token count.
+		tokens.length % 2 === 0 ||
+		tokens.some((token, i) => IS_OP.test(token) !== (i % 2 === 1))
+	)
+		return null;
 
 	// First pass folds * and /, leaving a flat +/- chain for the second.
 	const chain: (string | number)[] = [Number(tokens[0])];
@@ -28,7 +32,7 @@ export function evalExpression(input: string): number | null {
 		const n = Number(tokens[i + 1]);
 		if (op === '*' || op === '/') {
 			if (op === '/' && n === 0) return null;
-			const prev = chain[chain.length - 1] as number;
+			const prev = chain.at(-1) as number;
 			chain[chain.length - 1] = op === '*' ? times(prev, n) : divide(prev, n);
 		} else {
 			chain.push(op, n);

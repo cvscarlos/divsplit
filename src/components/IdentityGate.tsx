@@ -51,10 +51,10 @@ export function IdentityGate() {
 			<Card className="w-full max-w-md">
 				<CardHeader>
 					<CardTitle className="text-center text-2xl">
-						{isNewEvent ? t('WELCOME_TO_DIV_SPLIT') : t('WHO_ARE_YOU')}
+						{t(isNewEvent ? 'WELCOME_TO_DIV_SPLIT' : 'WHO_ARE_YOU')}
 					</CardTitle>
 					<p className="text-muted-foreground text-center text-sm">
-						{isNewEvent ? t('WHATS_YOUR_NAME') : t('PICK_YOUR_NAME_TO_CONTINUE')}
+						{t(isNewEvent ? 'WHATS_YOUR_NAME' : 'PICK_YOUR_NAME_TO_CONTINUE')}
 					</p>
 				</CardHeader>
 				<CardContent className="space-y-5">
@@ -79,7 +79,7 @@ export function IdentityGate() {
 						<div className="flex gap-2">
 							<Input type="text" placeholder={t('YOUR_NAME')} value={name} onChange={(e) => setName(e.target.value)} />
 							<Button type="submit" disabled={!name.trim()}>
-								<UserPlus /> {isNewEvent ? t('CONTINUE') : t('JOIN')}
+								<UserPlus /> {t(isNewEvent ? 'CONTINUE' : 'JOIN')}
 							</Button>
 						</div>
 					</form>

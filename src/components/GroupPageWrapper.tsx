@@ -33,7 +33,7 @@ function GroupContent() {
 		history: section === 'history',
 	};
 
-	const isKnownSection = section ? Boolean(pages[section]) : false;
+	const isKnownSection = Boolean(section && pages[section]);
 
 	// A group with nobody in it can't do anything yet — offer the sample data.
 	const needsSampleData = !group?.members || group.members.length === 0;

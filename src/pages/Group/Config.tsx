@@ -18,6 +18,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+// The generated name is a placeholder, not something to edit character by character:
+// focusing it selects the whole thing so typing replaces it outright.
+function handleNameFocus(event: FocusEvent<HTMLInputElement>) {
+	if (isDefaultEventName(event.target.value)) event.target.select();
+}
+
 export function GroupConfig() {
 	const memberBase: Member = { id: generateId(), name: '' };
 
@@ -82,12 +88,6 @@ export function GroupConfig() {
 
 	function handleFieldChange(event: ChangeEvent<HTMLInputElement>) {
 		setFormFields({ ...formFields, [event.target.name]: event.target.value });
-	}
-
-	// The generated name is a placeholder, not something to edit character by character:
-	// focusing it selects the whole thing so typing replaces it outright.
-	function handleNameFocus(event: FocusEvent<HTMLInputElement>) {
-		if (isDefaultEventName(event.target.value)) event.target.select();
 	}
 
 	function handleGroupSubmit(event: FormEvent<HTMLFormElement>) {

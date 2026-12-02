@@ -24,7 +24,7 @@ const EventsRedirect = () => {
 	return <Navigate to={`/events${rest ? `/${rest}` : ''}${search}${hash}`} replace />;
 };
 
-const AppRouter = () => {
+export default function AppRouter() {
 	return (
 		<BrowserRouter>
 			<Header />
@@ -70,6 +70,4 @@ const AppRouter = () => {
 			</Routes>
 		</BrowserRouter>
 	);
-};
-
-export default AppRouter;
+}

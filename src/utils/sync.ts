@@ -76,7 +76,7 @@ const online = (): boolean => typeof navigator === 'undefined' || navigator.onLi
 
 async function refreshStatus(): Promise<void> {
 	const pending = await outbox.length();
-	setStatus(!online() ? 'offline' : pending > 0 ? 'pending' : 'synced');
+	setStatus(online() ? (pending > 0 ? 'pending' : 'synced') : 'offline');
 }
 
 // --- flush ---
@@ -219,7 +219,7 @@ async function backfillToServer(eventId: string): Promise<void> {
 	const group = await groupStore.getItem<Group>(eventId);
 	if (!hasLocalData(group)) return;
 	const versions = (await historyStore.getItem<EventVersion[]>(eventId)) || [];
-	const last: EventVersion = versions[versions.length - 1] || {
+	const last: EventVersion = versions.at(-1) || {
 		v: 1,
 		id: generateId(),
 		ts: new Date().toISOString(),
@@ -244,6 +244,7 @@ const pullInFlight = new Map<string, Promise<boolean>>();
 export function pull(eventId: string): Promise<boolean> {
 	const existing = pullInFlight.get(eventId);
 	if (existing) return existing;
+	// eslint-disable-next-line unicorn/prefer-await -- the in-flight promise itself is stored and shared by callers
 	const run = runPull(eventId).finally(() => pullInFlight.delete(eventId));
 	pullInFlight.set(eventId, run);
 	return run;
@@ -286,8 +287,7 @@ async function runPull(eventId: string): Promise<boolean> {
 		// Skip the write (and the re-render) when nothing changed.
 		const prevV = await historyStore.getItem<EventVersion[]>(eventId);
 		const sameCore = !!prev && JSON.stringify(coreOf(prev)) === JSON.stringify(coreOf(merged));
-		const sameLog =
-			(prevV?.length || 0) === versions.length && prevV?.[prevV.length - 1]?.id === versions[versions.length - 1]?.id;
+		const sameLog = (prevV?.length || 0) === versions.length && prevV?.at(-1)?.id === versions.at(-1)?.id;
 		if (sameCore && sameLog) return false;
 
 		await groupStore.setItem(eventId, merged);
@@ -308,8 +308,8 @@ export async function syncNow(eventId?: string): Promise<void> {
 
 // Background triggers (browser only).
 if (typeof window !== 'undefined') {
-	window.addEventListener('online', () => void flush());
-	window.addEventListener('offline', () => void refreshStatus());
+	addEventListener('online', () => void flush());
+	addEventListener('offline', () => void refreshStatus());
 	void flush(); // drain anything left from a previous session
-	setInterval(() => void flush(), 20000); // backstop for transient server errors
+	setInterval(() => void flush(), 20_000); // backstop for transient server errors
 }

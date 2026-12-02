@@ -45,11 +45,14 @@ export function shouldConsolidate(
 	hasStandaloneChange: boolean,
 	now: number = Date.now(),
 ): boolean {
-	if (hasStandaloneChange) return false;
-	if (changes.some((c) => DESTRUCTIVE_CHANGES.has(c.key))) return false;
-	if (!last || (last.changes?.length || 0) === 0) return false;
-	if (last.author !== author) return false;
-	return now - new Date(last.ts).getTime() < CONSOLIDATE_WINDOW_MS;
+	return (
+		!hasStandaloneChange &&
+		!!last &&
+		last.author === author &&
+		(last.changes?.length || 0) > 0 &&
+		changes.every((c) => !DESTRUCTIVE_CHANGES.has(c.key)) &&
+		now - new Date(last.ts).getTime() < CONSOLIDATE_WINDOW_MS
+	);
 }
 
 export interface VersionedCore {
@@ -179,11 +182,11 @@ export async function recordVersion(
 		: [...(prev ? [] : [{ key: 'EVENT_CREATED' }]), ...describeChanges(prevCore, nextCore)];
 
 	const versions = await listVersions(eventId);
-	const last = versions[versions.length - 1];
+	const last = versions.at(-1);
 
 	// Google-Docs style: fold a burst of normal edits by the same author into the last
 	// version. Restores and destructive saves stay separate (see shouldConsolidate).
-	if (shouldConsolidate(last, changes, author, !!opts.change)) {
+	if (last && shouldConsolidate(last, changes, author, !!opts.change)) {
 		const base = reconstructCore(prevCore, versions, last.v - 1); // state before `last`
 		const mergedDelta = differ.diff(base, nextCore);
 		if (!mergedDelta) {
@@ -199,7 +202,7 @@ export async function recordVersion(
 		return last;
 	}
 
-	const entries: ChangeEntry[] = changes.length ? changes : [{ key: 'EVENT_UPDATED' }];
+	const entries: ChangeEntry[] = changes.length > 0 ? changes : [{ key: 'EVENT_UPDATED' }];
 	const version: EventVersion = {
 		v: (last?.v || 0) + 1,
 		id: generateId(),

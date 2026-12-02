@@ -3,22 +3,21 @@ import path from 'node:path';
 
 // Check if eslint report exists
 const reportPath = path.join(process.cwd(), 'eslint_report.json');
-if (!fs.existsSync(reportPath)) {
+if (fs.existsSync(reportPath)) {
+	formatEslintReport(JSON.parse(fs.readFileSync(reportPath, 'utf8')));
+} else {
 	console.log('No ESLint report found - ESLint may have failed to run');
 	fs.writeFileSync('eslint_report.md', '❌ ESLint failed to generate a report. Check the workflow logs for details.');
-	process.exit(0);
 }
 
-const eslintReport = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
-
-function formatEslintReport() {
+function formatEslintReport(eslintReport) {
 	let output = '';
 	let hasIssues = false;
 	let totalErrors = 0;
 	let totalWarnings = 0;
 
-	eslintReport.forEach((file) => {
-		if (!file.messages.length) return;
+	for (const file of eslintReport) {
+		if (file.messages.length === 0) continue;
 
 		hasIssues = true;
 		const relativePath = path.relative(process.cwd(), file.filePath);
@@ -26,15 +25,15 @@ function formatEslintReport() {
 		output += '| Severity | Rule | Message | Line | Column |\n';
 		output += '| -------- | ---- | ------- | ---- | ------ |\n';
 
-		file.messages.forEach((msg) => {
+		for (const msg of file.messages) {
 			const severity = msg.severity === 2 ? '🔴 Error' : '🟡 Warning';
 			if (msg.severity === 2) totalErrors++;
 			else totalWarnings++;
 
 			output += `| ${severity} | **${msg.ruleId || 'N/A'}** | ${msg.message} | ${msg.line} | ${msg.column} |\n`;
-		});
+		}
 		output += '\n';
-	});
+	}
 
 	if (hasIssues) {
 		const summary = `## ❌ ESLint Report\n\n**Summary:** ${totalErrors} error(s), ${totalWarnings} warning(s)\n\n${output}`;
@@ -43,5 +42,3 @@ function formatEslintReport() {
 		fs.writeFileSync('eslint_report.md', '✅ No linting issues found!');
 	}
 }
-
-formatEslintReport();

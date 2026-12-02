@@ -14,9 +14,9 @@ export function round(value: number): number {
 	return npRound(value, 2);
 }
 
-const sumAmounts = (m: AmountMap = {}): number => {
+export const sumAmounts = (m: AmountMap = {}): number => {
 	const values = Object.values(m);
-	return values.length ? plus(...values) : 0;
+	return values.length > 0 ? plus(...values) : 0;
 };
 
 /**
@@ -38,7 +38,7 @@ export function splitCents(cents: number, n: number): number[] {
 	const base = Math.trunc(cents / n);
 	let extra = cents - base * n;
 	return Array.from({ length: n }, () => {
-		const add = base + (extra !== 0 ? step : 0);
+		const add = base + (extra === 0 ? 0 : step);
 		if (extra !== 0) extra -= step;
 		return add;
 	});
@@ -57,19 +57,17 @@ export function autoSplit(amounts: AmountMap, manual: Record<string, boolean>, t
 	if (autoIds.length === 0) return next;
 
 	const manualIds = ids.filter((id) => manual[id]);
-	const manualSum = manualIds.length ? plus(...manualIds.map((id) => amounts[id] || 0)) : 0;
+	const manualSum = manualIds.length > 0 ? plus(...manualIds.map((id) => amounts[id] || 0)) : 0;
 	// Only the non-negative leftover is split; if manual amounts already exceed the
 	// total the auto members get 0 (over-allocation surfaces as a negative "remaining").
 	const leftover = Math.max(0, minus(total, manualSum));
 	const each = round(divide(leftover, autoIds.length));
-	autoIds.forEach((id) => (next[id] = each));
+	for (const id of autoIds) next[id] = each;
 
 	// Land the rounding remainder of the split on the last auto member (within the pool only).
 	const diff = round(minus(leftover, times(each, autoIds.length)));
-	if (leftover > 0 && diff !== 0) {
-		const last = autoIds[autoIds.length - 1];
-		next[last] = round(plus(next[last], diff));
-	}
+	const last = autoIds.at(-1);
+	if (last !== undefined && diff !== 0 && leftover > 0) next[last] = round(plus(next[last], diff));
 	return next;
 }
 
@@ -81,7 +79,7 @@ export function getTransactionError({ date, total, description }: TransactionInp
 	if (!date || !total || !description) {
 		return 'FILL_REQUIRED_FIELDS';
 	}
-	if (isNaN(new Date(date).getTime())) {
+	if (Number.isNaN(new Date(date).getTime())) {
 		return 'INVALID_DATE';
 	}
 	return null;

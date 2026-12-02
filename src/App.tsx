@@ -8,7 +8,7 @@ import ThemeProvider from '@context/ThemeContext';
 import { Container } from '@components/Container';
 import { ToastProvider } from '@components/Toast';
 
-function App() {
+export default function App() {
 	return (
 		<ThemeProvider>
 			<ToastProvider>
@@ -19,5 +19,3 @@ function App() {
 		</ThemeProvider>
 	);
 }
-
-export default App;

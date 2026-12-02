@@ -87,9 +87,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 		let duplicate = false;
 		try {
 			await Change.create({ _id: change.id, ...payload, hash });
-		} catch (err) {
-			if ((err as { code?: number }).code === 11000) duplicate = true;
-			else throw err;
+		} catch (error) {
+			if ((error as { code?: number }).code === 11_000) duplicate = true;
+			else throw error;
 		}
 
 		// Refresh the projection cache with per-key last-writer-wins: only overwrite a root key
@@ -109,10 +109,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
 			const set: Record<string, unknown> = duplicate ? {} : { headHash: hash };
 			const mergedTs: Partial<Record<RootKey, number>> = { ...existingTs };
 			for (const key of ['config', 'members', 'transactions'] as RootKey[]) {
-				if ((incoming[key] || 0) >= (existingTs[key] || 0)) {
-					set[key] = coreByKey[key];
-					if (incoming[key]) mergedTs[key] = incoming[key];
+				if (!((incoming[key] || 0) >= (existingTs[key] || 0))) {
+					continue;
 				}
+
+				set[key] = coreByKey[key];
+				if (incoming[key]) mergedTs[key] = incoming[key];
 			}
 			set.keyUpdatedAt = mergedTs;
 			await EventDoc.findByIdAndUpdate(change.eventId, { $set: set }, { upsert: true });

@@ -68,10 +68,19 @@ describe('shouldConsolidate', () => {
 	});
 });
 
-describe('describeChanges', () => {
-	const keys = (prev: Partial<VersionedCore>, next: Partial<VersionedCore>) =>
-		describeChanges(core(prev), core(next)).map((c) => c.key);
+const keys = (prev: Partial<VersionedCore>, next: Partial<VersionedCore>) =>
+	describeChanges(core(prev), core(next)).map((c) => c.key);
 
+const taxi = (paidBy: Record<string, number>) => ({
+	id: 't1',
+	description: 'Taxi',
+	total: 20,
+	date: '2026-06-01',
+	paidBy,
+	paidFor: { '1': 20 },
+});
+
+describe('describeChanges', () => {
 	it('logs a removed member (regression: member deletes were silently unlogged)', () => {
 		const prev = {
 			members: [
@@ -85,22 +94,14 @@ describe('describeChanges', () => {
 
 	it('captures the member + transaction ripple of a deletion together', () => {
 		// Deleting Bob reassigns his transaction to Ana → both keys change in one save.
-		const tx = (paidBy: Record<string, number>) => ({
-			id: 't1',
-			description: 'Taxi',
-			total: 20,
-			date: '2026-06-01',
-			paidBy,
-			paidFor: { '1': 20 },
-		});
 		const prev = {
 			members: [
 				{ id: '1', name: 'Ana' },
 				{ id: '2', name: 'Bob' },
 			],
-			transactions: [tx({ '2': 20 })],
+			transactions: [taxi({ '2': 20 })],
 		};
-		const next = { members: [{ id: '1', name: 'Ana' }], transactions: [tx({ '1': 20 })] };
+		const next = { members: [{ id: '1', name: 'Ana' }], transactions: [taxi({ '1': 20 })] };
 		const result = keys(prev, next);
 		expect(result).toContain('MEMBER_REMOVED');
 		expect(result).toContain('TX_UPDATED');

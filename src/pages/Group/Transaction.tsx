@@ -47,13 +47,13 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 
 	// Find existing transaction or use defaults
 	const existingTransaction =
-		transactionId !== 'new' ? group.transactions?.find(({ id }) => id === transactionId) : null;
+		transactionId === 'new' ? null : group.transactions?.find(({ id }) => id === transactionId);
 
 	// Helper function to format date for input field
 	const formatDateForInput = (dateValue?: string | Date) => {
 		if (!dateValue) return '';
 		const date = new Date(dateValue);
-		return !isNaN(date.getTime()) ? date.toISOString().split('T')[0] : '';
+		return Number.isNaN(date.getTime()) ? '' : date.toISOString().split('T', 1)[0];
 	};
 
 	// Initialize state with existing data or defaults
@@ -92,12 +92,8 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 		const handler = PAID_BY === listType ? setPaidBy : setPaidFor;
 		const next: AmountMap = { ...data };
 
-		if (!isChecked) {
-			// Unchecked (or the amount field cleared) → drop the member and its manual flag.
-			delete next[id];
-			delete manuallyChanged.current[id];
-		} else {
-			const numericValue = Number.parseFloat(String(inputValue));
+		if (isChecked) {
+			const numericValue = Number(inputValue);
 			if (Number.isFinite(numericValue) && numericValue > 0) {
 				// The user typed an amount → pin it; the rest auto-split around it.
 				manuallyChanged.current[id] = true;
@@ -106,6 +102,10 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 				// Just checked, no amount yet → joins the auto-split pool.
 				next[id] = 0;
 			}
+		} else {
+			// Unchecked (or the amount field cleared) → drop the member and its manual flag.
+			delete next[id];
+			delete manuallyChanged.current[id];
 		}
 
 		handler(autoSplit(next, manuallyChanged.current, total));
@@ -114,7 +114,7 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 	function getRemainingValue(fieldset: ListType): number {
 		const data = PAID_BY === fieldset ? paidBy : paidFor;
 		const values = Object.values(data);
-		const sum = values.length ? plus(...values) : 0;
+		const sum = values.length > 0 ? plus(...values) : 0;
 		return round(minus(total, sum));
 	}
 
@@ -136,13 +136,13 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 		const handler = PAID_BY === listType ? setPaidBy : setPaidFor;
 		const ids = Object.keys(data);
 		const remCents = Math.round(getRemainingValue(listType) * 100);
-		if (!ids.length || remCents === 0) return;
+		if (remCents === 0 || ids.length === 0) return;
 		const adds = splitCents(remCents, ids.length);
 		const next: AmountMap = { ...data };
-		ids.forEach((id, i) => {
+		for (const [i, id] of ids.entries()) {
 			next[id] = round(plus(next[id] || 0, divide(adds[i], 100)));
 			manuallyChanged.current[id] = true;
-		});
+		}
 		handler(next);
 	}
 
@@ -199,8 +199,8 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 			updateGroup(updatedGroup);
 			toast(t('SAVED'));
 			navigate(`/events/${groupId}/transactions`);
-		} catch (err) {
-			console.error('Error submitting transaction:', err);
+		} catch (error_) {
+			console.error('Error submitting transaction:', error_);
 			setError(t('SAVE_ERROR'));
 		}
 	}
@@ -279,7 +279,7 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 							className="tnum h-9 pl-7"
 							type="number"
 							name={`${id}-value`}
-							aria-label={`${name} — ${listType === PAID_BY ? t('PAID_BY') : t('PAID_FOR')}`}
+							aria-label={`${name} — ${t(listType === PAID_BY ? 'PAID_BY' : 'PAID_FOR')}`}
 							placeholder="0"
 							value={data[id] || ''}
 							onChange={(e: ChangeEvent<HTMLInputElement>) =>
@@ -487,10 +487,12 @@ export function GroupTransaction({ transactionId }: { transactionId: string }) {
 								onChange={(e) => setCalc({ ...calc, expression: e.target.value })}
 								onKeyDown={(e) => {
 									// Enter here means "apply", not "save the transaction".
-									if (e.key === 'Enter') {
-										e.preventDefault();
-										applyCalc();
+									if (e.key !== 'Enter') {
+										return;
 									}
+
+									e.preventDefault();
+									applyCalc();
 								}}
 							/>
 							<p className="tnum text-right text-3xl font-semibold">

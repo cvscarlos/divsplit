@@ -7,7 +7,7 @@ import { generateId } from '../utils/id';
 import { useApiListGroups } from '../utils/use-api';
 import { Button } from '@/components/ui/button';
 
-function HomePage() {
+export default function HomePage() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { groupList } = useApiListGroups();
@@ -65,7 +65,7 @@ function HomePage() {
 							onClick={hasGroups ? seeGroups : createGroup}
 							className="group rounded-full px-12 py-7 text-base font-semibold tracking-wider uppercase shadow-[0_18px_50px_-12px_color-mix(in_srgb,var(--primary)_55%,transparent)] transition-transform hover:-translate-y-1"
 						>
-							{hasGroups ? t('SEE_YOUR_EVENTS') : t('CREATE_AN_EVENT')}
+							{t(hasGroups ? 'SEE_YOUR_EVENTS' : 'CREATE_AN_EVENT')}
 							<ArrowUpRight className="transition-transform group-hover:rotate-45" />
 						</Button>
 						<div className="text-muted-foreground/50 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[10px] tracking-[0.3em] uppercase">
@@ -125,5 +125,3 @@ function HomePage() {
 		</div>
 	);
 }
-
-export default HomePage;

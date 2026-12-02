@@ -11,9 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-type SortKey = 'date' | 'description' | 'total';
-
 export function GroupListTransactions() {
+	type SortKey = 'date' | 'description' | 'total';
 	const { t, i18n } = useTranslation();
 	const { groupId } = useParams();
 	const navigate = useNavigate();
@@ -139,7 +138,7 @@ export function GroupListTransactions() {
 			<CardContent>
 				{hasTransactions ? (
 					<>
-						<ul className="divide-border/60 divide-y sm:hidden">{sorted.map(renderTransactionItem)}</ul>
+						<ul className="divide-border/60 divide-y sm:hidden">{sorted.map((tx) => renderTransactionItem(tx))}</ul>
 						<div className="hidden sm:block">
 							<Table>
 								<TableHeader>
@@ -150,7 +149,7 @@ export function GroupListTransactions() {
 										<TableHead className="text-right">{t('EDIT')}</TableHead>
 									</TableRow>
 								</TableHeader>
-								<TableBody>{sorted.map(renderTransaction)}</TableBody>
+								<TableBody>{sorted.map((tx) => renderTransaction(tx))}</TableBody>
 							</Table>
 						</div>
 					</>

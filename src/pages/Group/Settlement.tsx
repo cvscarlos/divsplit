@@ -8,6 +8,7 @@ import { useGroupContext } from '../../context/GroupContext';
 import { generateId } from '../../utils/id';
 import { computeSettlement, type Transfer } from '../../utils/settlement';
 import { formatMoney } from '../../utils/money';
+import { sumAmounts } from '../../utils/transaction';
 import { Avatar } from '../../components/Avatar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ export function GroupSettlement() {
 		for (const [id, amount] of Object.entries(tx.paidBy)) deposited[id] = plus(deposited[id] || 0, amount);
 	}
 	// Total top-up cash the holder physically keeps on behalf of the whole group.
-	const heldPool = Object.values(deposited).reduce((sum, v) => plus(sum, v), 0);
+	const heldPool = sumAmounts(deposited);
 	const hasPool = heldPool > SETTLED_EPS;
 
 	// Per-member net to settle: everyone uses their raw balance, except the holder, whose position
@@ -114,7 +115,7 @@ export function GroupSettlement() {
 							>
 								{currentMember?.name && <p className="text-sm font-semibold opacity-90">{currentMember.name}</p>}
 								<p className="mt-0.5 text-xs font-semibold tracking-[0.15em] uppercase opacity-90">
-									{mySettled ? t('YOU_SETTLED') : myPositive ? t('YOU_GET_BACK') : t('YOU_OWE')}
+									{mySettled ? t('YOU_SETTLED') : t(myPositive ? 'YOU_GET_BACK' : 'YOU_OWE')}
 								</p>
 								<p className="tnum mt-1 text-4xl font-bold">{formatMoney(Math.abs(myNet), i18n.language)}</p>
 							</CardContent>
@@ -193,7 +194,7 @@ export function GroupSettlement() {
 										className={cn('flex gap-2', breakdown ? 'items-baseline justify-between' : 'flex-col items-center')}
 									>
 										<p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
-											{settled ? t('SETTLED') : positive ? t('GETS_BACK') : t('OWES')}
+											{settled ? t('SETTLED') : t(positive ? 'GETS_BACK' : 'OWES')}
 										</p>
 										<p
 											className={cn(

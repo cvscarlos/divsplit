@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 const THEME_ICON = { system: Monitor, light: Sun, dark: Moon };
 const THEME_LABEL = { system: 'THEME_SYSTEM', light: 'THEME_LIGHT', dark: 'THEME_DARK' } as const;
 
-function Header() {
+export default function Header() {
 	const { t, i18n } = useTranslation();
 	const { theme, toggleTheme } = useThemeContext();
 	const ThemeIcon = THEME_ICON[theme];
@@ -66,5 +66,3 @@ function Header() {
 		</header>
 	);
 }
-
-export default Header;

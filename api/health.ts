@@ -6,7 +6,7 @@ export default async function handler(_req: unknown, res: ApiResponse): Promise<
 	try {
 		const mongoose = await connectDb();
 		res.status(200).json({ ok: true, db: mongoose.connection.readyState === 1 ? 'connected' : 'connecting' });
-	} catch (err) {
-		res.status(500).json({ ok: false, error: String(err) });
+	} catch (error) {
+		res.status(500).json({ ok: false, error: String(error) });
 	}
 }

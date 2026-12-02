@@ -9,13 +9,12 @@ import type { EventVersion } from '../../utils/versioning';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 function relativeTime(ts: string, lng: string) {
-	const mins = Math.floor((Date.now() - new Date(ts).getTime()) / 60000);
+	const mins = Math.floor((Date.now() - new Date(ts).getTime()) / 60_000);
 	const rtf = new Intl.RelativeTimeFormat(lng, { numeric: 'auto' });
 	if (mins < 1) return rtf.format(0, 'minute');
 	if (mins < 60) return rtf.format(-mins, 'minute');
 	const hours = Math.floor(mins / 60);
-	if (hours < 24) return rtf.format(-hours, 'hour');
-	return new Date(ts).toLocaleDateString(lng);
+	return hours < 24 ? rtf.format(-hours, 'hour') : new Date(ts).toLocaleDateString(lng);
 }
 
 export function GroupHistory() {
@@ -25,10 +24,10 @@ export function GroupHistory() {
 	const [versions, setVersions] = useState<EventVersion[]>([]);
 
 	useEffect(() => {
-		if (groupId) listVersions(groupId).then(setVersions);
+		if (groupId) void (async () => setVersions(await listVersions(groupId)))();
 	}, [groupId, group]);
 
-	const head = versions[versions.length - 1]?.v || 0;
+	const head = versions.at(-1)?.v || 0;
 	const genesis = versions[0]?.v || 0; // the "Event created" version — nothing precedes it
 
 	// Revert an action: roll the event back to the snapshot taken right BEFORE that

@@ -3,11 +3,11 @@ import { describe, it, expect } from 'vitest';
 import { remoteChangesToVersions, mergeByKey } from './sync';
 import type { Group } from '../types';
 
-describe('mergeByKey (per-key last-writer-wins — the sync regression guard)', () => {
-	// Transactions/members are opaque to the merge, so the test uses minimal stand-ins.
-	const local = (over: Record<string, unknown>): Group =>
-		({ config: {}, members: [], transactions: [], ...over }) as Group;
+// Transactions/members are opaque to the merge, so the test uses minimal stand-ins.
+const local = (over: Record<string, unknown>): Group =>
+	({ config: {}, members: [], transactions: [], ...over }) as Group;
 
+describe('mergeByKey (per-key last-writer-wins — the sync regression guard)', () => {
 	it('takes every cloud key for a fresh visitor with no local data', () => {
 		const cloud = {
 			config: { name: 'Trip' },
