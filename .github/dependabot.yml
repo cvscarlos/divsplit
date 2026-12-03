@@ -15,6 +15,11 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
       include: 'scope'
+    ignore:
+      # TypeScript 7 ships only the native tsc (no JS compiler API) and typescript-eslint
+      # peers on <6.1, so stay on 6.x until typescript-eslint supports 7.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
     groups:
       npm-minor-and-patch:
         patterns:
