@@ -118,9 +118,11 @@ describe('computeSettlement', () => {
 		expect(computeSettlement(withRefunds).transfers).toEqual([]);
 	});
 
-	it('defaults the holder to the first member when holderId is unset', () => {
+	it('defaults the holder to the earliest-created member (lowest id) when holderId is unset', () => {
 		const g: Group = { config: {}, members: [member('a'), member('b')], transactions: [topup('t1', 'b', 10)] };
 		expect(computeSettlement(g).holderId).toBe('a');
+		// A synced list can arrive in another order (whoever pushed first); the pot must not move.
+		expect(computeSettlement({ ...g, members: [member('b'), member('a')] }).holderId).toBe('a');
 	});
 
 	it('returns no transfers and no holder for an empty group', () => {

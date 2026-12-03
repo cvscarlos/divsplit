@@ -1,10 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import localforage from 'localforage';
 
-import type { Group, GroupListItem, RootKey } from '../types';
+import type { Group, GroupListItem } from '../types';
 import { recordVersion, coreOf } from './versioning';
 import type { ChangeEntry } from './versioning';
-import { enqueue, pull, subscribeData, getDataRevision } from './sync';
+import { applySave, enqueue, isUnsent, pull, subscribeData, getDataRevision } from './sync';
 import { getEventMemberId } from './identity';
 
 export interface SaveMeta {
@@ -115,7 +115,7 @@ export interface UseApiGetGroup {
 export function useApiGetGroup(groupId: string | undefined): UseApiGetGroup {
 	const [loading, setLoading] = useState(false);
 	const [data, setData] = useState<Group>(groupStandardize());
-	const [dataToSave, setDataToSave] = useState<{ group: Group; meta?: SaveMeta } | null>(null);
+	const [dataToSave, setDataToSave] = useState<{ group: Group; base: Group; meta?: SaveMeta } | null>(null);
 	// A pull writing new data bumps this shared revision; re-reading local storage on change
 	// covers both the background loop and a manual sync triggered from the header.
 	const dataRevision = useSyncExternalStore(subscribeData, getDataRevision, getDataRevision);
@@ -145,24 +145,23 @@ export function useApiGetGroup(groupId: string | undefined): UseApiGetGroup {
 
 			if (dataToSave) {
 				const prev = await groupStore.getItem<Group>(groupId);
-				const toSave = dataToSave.group;
-				// Stamp each root key the user actually changed (device clock) so sync can do per-key
-				// last-writer-wins and a stale server read never clobbers a newer local value.
-				const now = Date.now();
-				const keyUpdatedAt: Partial<Record<RootKey, number>> = { ...prev?.keyUpdatedAt };
-				for (const k of ['config', 'members', 'transactions'] as RootKey[]) {
-					if (JSON.stringify(prev?.[k] ?? null) !== JSON.stringify(toSave[k] ?? null)) keyUpdatedAt[k] = now;
-				}
-				toSave.keyUpdatedAt = keyUpdatedAt;
+				// The stored copy may be ahead of the one the page edited (another tab, a pull), so the
+				// user's changes are applied onto it, stamped by the device clock for the record-by-record
+				// sync merge, with a tombstone for what they removed.
+				const toSave = applySave(prev, dataToSave.base, dataToSave.group, Date.now());
 				await groupStore.setItem(groupId, toSave);
 				const memberId = getEventMemberId(groupId);
 				const author = dataToSave.meta?.author || toSave.members?.find((m) => m.id === memberId)?.name || '';
 				// recordVersion derives change lines from the state diff (and logs creation on the first save).
-				const version = await recordVersion(groupId, prev, toSave, { change: dataToSave.meta?.change, author });
+				const version = await recordVersion(groupId, prev, toSave, {
+					change: dataToSave.meta?.change,
+					author,
+					canFoldInto: isUnsent,
+				});
 				// Queue for background sync (durable outbox; flushes when online). Awaited so the
 				// outbox write lands before any concurrent pull checks it — otherwise a pull could
 				// briefly overwrite local history that hasn't been queued yet.
-				if (version) await enqueue(groupId, version, coreOf(toSave), keyUpdatedAt);
+				if (version) await enqueue(groupId, version, coreOf(toSave), toSave);
 				if (!abort) setDataToSave(null);
 				if (!abort) await updateGroupIndex(toSave, groupId);
 			}
@@ -200,7 +199,8 @@ export function useApiGetGroup(groupId: string | undefined): UseApiGetGroup {
 		data,
 		loading,
 		updateGroup: (updatedData: Group, meta?: SaveMeta) => {
-			setDataToSave({ group: updatedData, meta });
+			// `data` is the copy the page built `updatedData` from: the base its changes are read against.
+			setDataToSave({ group: updatedData, base: data, meta });
 		},
 		loadDemo,
 	};

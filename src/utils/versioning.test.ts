@@ -33,6 +33,35 @@ describe('reconstructCore', () => {
 	});
 });
 
+const expense = (id: string, total = 10) => ({
+	id,
+	date: '2026-12-01',
+	description: id,
+	total,
+	paidBy: {},
+	paidFor: {},
+});
+
+describe('reconstructCore after two devices edited offline', () => {
+	it("undoes one device's added expense without touching the other's", () => {
+		// Both started from an empty event, so each delta says "insert at position 0".
+		const versions = [
+			version(1, core({}), core({ transactions: [expense('taxi')] })),
+			version(2, core({}), core({ transactions: [expense('dinner')] })),
+		];
+		const merged = core({ transactions: [expense('taxi'), expense('dinner')] });
+
+		expect(reconstructCore(merged, versions, 1).transactions).toEqual([expense('taxi')]);
+	});
+
+	it('still rebuilds a single save that adds, edits and removes records together', () => {
+		const before = core({ transactions: [expense('taxi'), expense('lunch'), expense('hotel')] });
+		const after = core({ transactions: [expense('museum'), expense('taxi', 25), expense('hotel')] });
+
+		expect(reconstructCore(after, [version(1, before, after)], 0)).toEqual(before);
+	});
+});
+
 describe('shouldConsolidate', () => {
 	const now = 1_000_000;
 	const recent = (): EventVersion => ({

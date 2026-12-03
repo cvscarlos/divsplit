@@ -3,8 +3,11 @@ import { coreOf } from './versioning';
 import type { EventVersion, VersionedCore } from './versioning';
 import { generateId } from './id';
 import type { Group, RootKey } from '../types';
+import { mergeState } from '../../api/_lib/merge';
+import type { SyncState } from '../../api/_lib/merge';
 
-type KeyTimestamps = Partial<Record<RootKey, number>>;
+/** The merge metadata that travels with a group: key stamps, record stamps and tombstones. */
+type SyncStamps = Pick<Group, 'keyUpdatedAt' | 'recordUpdatedAt' | 'deletedAt'>;
 const ROOT_KEYS: RootKey[] = ['config', 'members', 'transactions'];
 
 /**
@@ -19,10 +22,11 @@ const ROOT_KEYS: RootKey[] = ['config', 'members', 'transactions'];
  * same data and history. Pull is skipped while local edits are still queued, then runs once
  * they've flushed, so it never clobbers unsynced work.
  *
- * **Conflicts:** per-key last-writer-wins using device-generated stamps (`keyUpdatedAt`). Each
- * root key syncs independently; a newer local key is never overwritten by a stale server read,
- * and if the server is behind we push our copy back up (self-heal). Full DAG merge would go here
- * only if concurrent offline editing of the *same* key ever needs true reconciliation.
+ * **Conflicts:** devices edit offline independently, so the two copies are merged, never
+ * replaced (`api/_lib/merge.ts`, the same function the server runs): members and transactions
+ * are united record by record using device-generated stamps, removals travel as tombstones, and
+ * config is last-writer-wins unless one side is blank. If the merge holds anything the server
+ * lacks, we push our copy back up (self-heal).
  *
  * **Server failures:** a push or pull that gets no healthy answer while the device is online
  * (5xx, unreadable response, fetch throwing) turns the status to `error`, and it stays there
@@ -42,8 +46,7 @@ type Outbound = {
 	queuedAt: number;
 	change: { id: string; eventId: string; author: string; ts: string; delta: unknown; summary: unknown };
 	core: VersionedCore;
-	keyUpdatedAt?: KeyTimestamps;
-};
+} & SyncStamps;
 
 // --- status store (consumed by the UI via useSyncExternalStore) ---
 let status: SyncStatus = 'synced';
@@ -92,6 +95,17 @@ async function refreshStatus(): Promise<void> {
 
 // --- flush ---
 let flushing = false;
+// Versions a request has already carried towards the server (it may hold them even if no answer came back).
+const attempted = new Set<string>();
+
+/**
+ * Whether a saved version is still only on this device: queued, and never sent. Only then may a
+ * later edit be folded into it — the server's log is append-only, so once it may hold the
+ * version, that entry is final and a fuller copy under the same id would never reach the log.
+ */
+export async function isUnsent(versionId: string): Promise<boolean> {
+	return !attempted.has(versionId) && (await outbox.getItem(versionId)) !== null;
+}
 
 async function flush(): Promise<void> {
 	if (flushing || !online() || (await outbox.length()) === 0) {
@@ -101,6 +115,7 @@ async function flush(): Promise<void> {
 
 	flushing = true;
 	setStatus('syncing');
+	let rewritten = false;
 	try {
 		const items: [string, Outbound][] = [];
 		await outbox.iterate<Outbound, void>((value, key) => {
@@ -110,11 +125,18 @@ async function flush(): Promise<void> {
 
 		for (const [key, payload] of items) {
 			let res: Response;
+			attempted.add(key);
 			try {
 				res = await fetch('/api/changes', {
 					method: 'POST',
 					headers: { 'content-type': 'application/json' },
-					body: JSON.stringify({ change: payload.change, core: payload.core, keyUpdatedAt: payload.keyUpdatedAt }),
+					body: JSON.stringify({
+						change: payload.change,
+						core: payload.core,
+						keyUpdatedAt: payload.keyUpdatedAt,
+						recordUpdatedAt: payload.recordUpdatedAt,
+						deletedAt: payload.deletedAt,
+					}),
 				});
 			} catch {
 				serverError = online(); // a throw while online is the backend, not the connection
@@ -122,12 +144,16 @@ async function flush(): Promise<void> {
 			}
 			serverError = !res.ok;
 			if (serverError) break; // leave it queued and retry later
-			await outbox.removeItem(key);
+			// A save can replace the queued item while its request is on its way; what the server
+			// acknowledged is then the older copy, and the newer one still has to go.
+			if (JSON.stringify(await outbox.getItem(key)) === JSON.stringify(payload)) await outbox.removeItem(key);
+			else rewritten = true;
 		}
 	} finally {
 		flushing = false;
 		await refreshStatus();
 	}
+	if (rewritten) void flush();
 }
 
 /** Append a saved version to the outbox and kick a flush (best-effort). */
@@ -135,7 +161,7 @@ export async function enqueue(
 	eventId: string,
 	version: EventVersion,
 	core: VersionedCore,
-	keyUpdatedAt?: KeyTimestamps,
+	stamps: SyncStamps = {},
 ): Promise<void> {
 	const item: Outbound = {
 		queuedAt: Date.now(),
@@ -148,7 +174,9 @@ export async function enqueue(
 			summary: version.changes,
 		},
 		core,
-		keyUpdatedAt,
+		keyUpdatedAt: stamps.keyUpdatedAt,
+		recordUpdatedAt: stamps.recordUpdatedAt,
+		deletedAt: stamps.deletedAt,
 	};
 	await outbox.setItem(version.id, item);
 	setStatus(online() ? 'pending' : 'offline');
@@ -181,40 +209,66 @@ export function remoteChangesToVersions(changes: RemoteChange[]): EventVersion[]
 
 const hasLocalData = (g?: Group | null): boolean => !!g && (!!g.members?.length || !!g.config?.name);
 
-type CloudCore = { config?: unknown; members?: unknown[]; transactions?: unknown[]; keyUpdatedAt?: KeyTimestamps };
+/**
+ * Stamp what a local save changed, so a later merge knows which side is newer per record: each
+ * changed root key and each added/edited member or transaction gets `now`, and every record that
+ * disappeared gets a tombstone. This is the only place removals are recorded — every delete
+ * (member, transaction, settle-up undo, restore) reaches storage through one save.
+ *
+ * The stamp is never older than anything this copy has already seen: another device's clock may
+ * run ahead of ours, and a change stamped below the state it edits would lose to that state.
+ */
+export function stampSave(prev: Group | null | undefined, next: Group, clock: number): SyncStamps {
+	const seen = [prev?.keyUpdatedAt, prev?.recordUpdatedAt, prev?.deletedAt].flatMap((stamps) =>
+		Object.values(stamps || {}),
+	);
+	const now = Math.max(clock, ...seen.map((stamp) => stamp + 1));
+	const keyUpdatedAt = { ...prev?.keyUpdatedAt };
+	const recordUpdatedAt: Record<string, number> = {};
+	const deletedAt = { ...prev?.deletedAt };
+	for (const key of ROOT_KEYS) {
+		if (JSON.stringify(prev?.[key] ?? null) !== JSON.stringify(next[key] ?? null)) keyUpdatedAt[key] = now;
+		if (key === 'config') continue;
+
+		const before = new Map((prev?.[key] || []).map((record) => [record.id, JSON.stringify(record)]));
+		const records = next[key] || [];
+		for (const record of records) {
+			// An untouched record keeps its stamp; one saved before record stamps existed takes the
+			// key's previous stamp once (`??`: 0 is a real stamp and must not fall through).
+			const kept = prev?.recordUpdatedAt?.[record.id] ?? prev?.keyUpdatedAt?.[key] ?? 0;
+			recordUpdatedAt[record.id] = before.get(record.id) === JSON.stringify(record) ? kept : now;
+			before.delete(record.id);
+		}
+		for (const id of before.keys()) deletedAt[id] = now;
+	}
+	return { keyUpdatedAt, recordUpdatedAt, deletedAt };
+}
 
 /**
- * Per-key last-writer-wins merge of the local group against the server projection. For each root
- * key, keep the local value unless the server's stamp is strictly newer (shields a fresh local
- * edit from a stale server read, e.g. replica lag). A brand-new local key (undefined) always takes
- * the cloud value. `serverBehind` is true when we hold a newer value the server is missing, so the
- * caller can push it back up (self-heal an edit the server dropped). Pure — the regression guard.
+ * What a save stores: the user's changes applied onto the latest stored copy — not the page's
+ * whole snapshot written over it. `base` is the copy the page was showing when the user edited
+ * it; another tab or a pull may have moved the stored copy on since, and a record the page never
+ * saw must not read as "removed by the user". So what was added, edited and removed is taken
+ * against `base`, and the result is merged into `stored` like any other copy.
+ */
+export function applySave(stored: Group | null | undefined, base: Group, edited: Group, clock: number): Group {
+	return mergeState(stored, { ...edited, ...stampSave(base, edited, clock) }) as Group;
+}
+
+/**
+ * Merge the local group with the server projection (see `api/_lib/merge.ts` for the rules).
+ * `serverBehind` is true when the result holds something the server's copy doesn't — a record,
+ * a newer stamp or a tombstone — so the caller can push it back up (self-heal an edit or a
+ * removal the server never got). Pure — the regression guard.
  */
 export function mergeByKey(
 	local: Group | null | undefined,
-	cloud: CloudCore,
+	cloud: SyncState,
 ): { merged: Group; serverBehind: boolean } {
-	const cloudTs = cloud.keyUpdatedAt || {};
-	const localTs = local?.keyUpdatedAt || {};
-	const cloudVal: Record<RootKey, unknown> = {
-		config: cloud.config || {},
-		members: cloud.members || [],
-		transactions: cloud.transactions || [],
-	};
-	const merged: Group = { config: {}, members: [], transactions: [], keyUpdatedAt: {} };
-	let serverBehind = false;
-	for (const key of ROOT_KEYS) {
-		const takeCloud = local?.[key] === undefined || (cloudTs[key] || 0) > (localTs[key] || 0);
-		const chosen = (takeCloud ? cloudVal[key] : local![key]) ?? (key === 'config' ? {} : []);
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		(merged as any)[key] = chosen;
-		const ts = takeCloud ? cloudTs[key] : localTs[key];
-		if (ts) merged.keyUpdatedAt![key] = ts;
-		// Server is behind whenever we kept a local value that differs from the server's — not just
-		// when the local stamp is newer. Catches pre-timestamp (legacy) local edits the server never
-		// got, so the caller pushes them up (an equal/identical value never re-pushes → no loop).
-		if (!takeCloud && JSON.stringify(chosen) !== JSON.stringify(cloudVal[key])) serverBehind = true;
-	}
+	const merged = mergeState(cloud, local || {}) as Group;
+	// Compared with the server's copy passed through the same merge, so a copy that only lacks
+	// the stamps the merge fills in doesn't count as behind. Identical → never re-pushes → no loop.
+	const serverBehind = JSON.stringify(merged) !== JSON.stringify(mergeState(cloud, {}));
 	return { merged, serverBehind };
 }
 
@@ -222,7 +276,7 @@ export function mergeByKey(
  * Push the local copy up when the server is missing or behind it — a brand-new event the server
  * doesn't have yet (created offline / before sync worked), or a key we hold newer than the server
  * (self-heal after `mergeByKey` finds it behind). Enqueues the current state through the durable
- * outbox; the server's per-key LWW keeps whichever side is newer.
+ * outbox; the server merges it into its own copy.
  */
 async function backfillToServer(eventId: string): Promise<void> {
 	const group = await groupStore.getItem<Group>(eventId);
@@ -236,7 +290,7 @@ async function backfillToServer(eventId: string): Promise<void> {
 		author: '',
 		delta: {},
 	};
-	await enqueue(eventId, last, coreOf(group as Group), group!.keyUpdatedAt);
+	await enqueue(eventId, last, coreOf(group as Group), group!);
 	await flush();
 }
 
@@ -266,8 +320,7 @@ async function runPull(eventId: string): Promise<boolean> {
 
 	setStatus('syncing'); // any Mongo round-trip shows the spinning cloud
 	try {
-		let projection:
-			{ config?: unknown; members?: unknown[]; transactions?: unknown[]; keyUpdatedAt?: KeyTimestamps } | undefined;
+		let projection: SyncState | undefined;
 		let changes: RemoteChange[];
 		try {
 			const [pRes, cRes] = await Promise.all([
@@ -290,21 +343,32 @@ async function runPull(eventId: string): Promise<boolean> {
 			return false;
 		}
 
-		const prev = await groupStore.getItem<Group>(eventId);
-		const { merged, serverBehind } = mergeByKey(prev, projection);
-		// Self-heal: if we hold a newer value the server missed (e.g. an edit dropped by an earlier
-		// consolidation), push our state up so the server catches up on the next tick.
-		if (serverBehind) await backfillToServer(eventId);
+		// Self-heal: if we hold something the server missed, push our state up so it catches up.
+		if (mergeByKey(await groupStore.getItem<Group>(eventId), projection).serverBehind) await backfillToServer(eventId);
+		// The round-trips above gave the user time to save. A save is queued before anything else,
+		// so if one is waiting, what we fetched is already older than the local copy: leave local
+		// data alone and let the backstop pull again once that save is pushed.
+		if (await outboxHas(eventId)) {
+			failedPull = eventId;
+			return false;
+		}
 		const versions = remoteChangesToVersions(changes);
+		const prevV = await historyStore.getItem<EventVersion[]>(eventId);
+		// Read last: nothing is awaited between this read and the write below, so the merge is
+		// never based on a local copy older than the one it replaces.
+		const prev = await groupStore.getItem<Group>(eventId);
+		const { merged } = mergeByKey(prev, projection);
 
 		// Skip the write (and the re-render) when nothing changed.
-		const prevV = await historyStore.getItem<EventVersion[]>(eventId);
 		const sameCore = !!prev && JSON.stringify(coreOf(prev)) === JSON.stringify(coreOf(merged));
 		const sameLog = (prevV?.length || 0) === versions.length && prevV?.at(-1)?.id === versions.at(-1)?.id;
-		if (sameCore && sameLog) return false;
+		const stampsOf = (group: Group) => JSON.stringify([group.keyUpdatedAt, group.recordUpdatedAt, group.deletedAt]);
+		if (sameCore && sameLog && stampsOf(prev!) === stampsOf(merged)) return false;
 
 		await groupStore.setItem(eventId, merged);
 		await historyStore.setItem(eventId, versions);
+		// Only stamps or tombstones moved: they are kept for the next merge, with nothing to re-render.
+		if (sameCore && sameLog) return false;
 		bumpData(); // signal open views to re-read
 		return true;
 	} finally {

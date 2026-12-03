@@ -57,10 +57,15 @@ const eventSchema = new Schema(
 		transactions: { type: [Schema.Types.Mixed], default: [] },
 		// Recomputed server-side from transactions; never accepted from the client.
 		balanceCache: { type: Schema.Types.Mixed },
-		// Device-generated (ms) last-modified stamp per root key (config/members/transactions),
-		// for per-key last-writer-wins; the API only overwrites a key when the incoming stamp is
-		// newer, so a late or stale write can't roll a key back.
+		// Device-generated (ms) merge metadata (see merge.ts): last change per root key, last
+		// change per member/transaction id, and tombstones (id → removal time) so a late or
+		// stale write can neither roll a record back nor resurrect a removed one.
 		keyUpdatedAt: { type: Schema.Types.Mixed, default: {} },
+		recordUpdatedAt: { type: Schema.Types.Mixed, default: {} },
+		deletedAt: { type: Schema.Types.Mixed, default: {} },
+		// Revision of the projection, bumped by every write: a push only lands on the revision it
+		// read, so two concurrent pushes can't overwrite each other's merge.
+		rev: { type: Number },
 		// Hash of the most recently folded change — the DAG head for this projection.
 		headHash: { type: String },
 	},

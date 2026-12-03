@@ -117,10 +117,12 @@ export function computeSettlement(group: Group): SettlementResult {
 
 	const pot = topupTotal(group);
 	// Use the configured holder; otherwise there's no holder — unless a pot exists, which needs
-	// someone to hold and refund it, so fall back to the first member only in that case.
+	// someone to hold and refund it. Then fall back to the earliest-created member: ids are
+	// time-ordered, so that is the lowest one, whatever order a synced member list arrives in.
 	const configured = group.config?.holderId;
-	const holderId =
-		configured && members.some((m) => m.id === configured) ? configured : pot > EPS ? members[0].id : null;
+	let earliest = members[0].id;
+	for (const m of members) if (m.id < earliest) earliest = m.id;
+	const holderId = configured && members.some((m) => m.id === configured) ? configured : pot > EPS ? earliest : null;
 
 	const effective: EffectiveEntry[] = balances.map((b) => ({
 		id: b.memberId,

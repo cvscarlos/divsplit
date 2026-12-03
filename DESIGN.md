@@ -81,7 +81,7 @@ blue-violet near-black in dark.
 - Top: two summary cards — a centered **"You"** card (emerald/amber/muted-600 by state, naming the current member) and, only when the group holds pre-paid cash, a **"Caixa"** pot card (pot balance + "see the deposits"). With no pot, the You card goes full-width.
 - **Balances**: every member as a compact card in a responsive grid; the cash holder's card is wider (`col-span-2`) and shows an own-expenses / group-pot breakdown.
 - Below, side-by-side on desktop: **Transferências** (min-cash-flow transfers) and **Pagamentos antecipados** (always-visible top-ups card with an Add button + "how it works" note).
-- The **cash holder is empty by default** — chosen in Config; a pot with no holder still auto-assigns the first member.
+- The **cash holder is empty by default** — chosen in Config; a pot with no holder still auto-assigns the earliest-created member.
 
 ### Credit vs debit (transaction split form)
 - **Paid by** (money in / credit) → **emerald/green**; **Gasto por / consumed by** (money out / debit) → **amber**. The two columns are tinted so credit vs debit reads at a glance.

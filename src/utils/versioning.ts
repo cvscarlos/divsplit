@@ -167,7 +167,7 @@ export async function recordVersion(
 	eventId: string,
 	prev: Group | null,
 	next: Group,
-	opts: { change?: ChangeEntry; author?: string } = {},
+	opts: { change?: ChangeEntry; author?: string; canFoldInto?: (versionId: string) => Promise<boolean> } = {},
 ): Promise<EventVersion | null> {
 	const nextCore = coreOf(next);
 	const prevCore = prev ? coreOf(prev) : EMPTY_CORE;
@@ -185,8 +185,11 @@ export async function recordVersion(
 	const last = versions.at(-1);
 
 	// Google-Docs style: fold a burst of normal edits by the same author into the last
-	// version. Restores and destructive saves stay separate (see shouldConsolidate).
-	if (last && shouldConsolidate(last, changes, author, !!opts.change)) {
+	// version. Restores and destructive saves stay separate (see shouldConsolidate), and so does
+	// anything after the version has left the device (`canFoldInto`): the server keeps the entry
+	// it received, so folding more into it would leave those edits out of every other device's history.
+	const mayFold = last && shouldConsolidate(last, changes, author, !!opts.change);
+	if (mayFold && (!opts.canFoldInto || (await opts.canFoldInto(last.id)))) {
 		const base = reconstructCore(prevCore, versions, last.v - 1); // state before `last`
 		const mergedDelta = differ.diff(base, nextCore);
 		if (!mergedDelta) {
@@ -217,19 +220,56 @@ export async function recordVersion(
 }
 
 /**
+ * Undo one version's changes to a members/transactions array. jsondiffpatch addresses array
+ * entries by position, and after a sync merge the position a device recorded no longer says
+ * which record it meant. Whole records carry their id, so those are undone by id: an added
+ * record is removed wherever it sits, a removed one is put back if it is missing. An edit to an
+ * existing record carries no id and stays positional (undone first, on the positions the delta
+ * was written for).
+ */
+function undoRecords<T extends { id: string }>(records: T[], delta: Record<string, unknown>): T[] {
+	const edits: Record<string, unknown> = { _t: 'a' };
+	const added = new Set<string>();
+	const removed: [index: number, record: T][] = [];
+	for (const [key, entry] of Object.entries(delta)) {
+		// A whole record: `[record]` when added, `[record, 0, 0]` under `_<position>` when removed.
+		const whole = Array.isArray(entry) && (entry[0] as T | undefined)?.id ? (entry as [T, ...unknown[]]) : undefined;
+		if (whole?.length === 1) added.add(whole[0].id);
+		else if (whole && key.startsWith('_') && whole[2] === 0) removed.push([Number(key.slice(1)), whole[0]]);
+		else edits[key] = entry;
+	}
+
+	const edited = Object.keys(edits).length > 1 ? (differ.unpatch(records, edits as Delta) as T[]) : records;
+	const restored = edited.filter((record) => !added.has(record.id));
+	// Lowest original position first, so on a single device's history every record lands where it was.
+	removed.sort((a, b) => a[0] - b[0]);
+	for (const [index, record] of removed) {
+		if (restored.every((current) => current.id !== record.id)) restored.splice(index, 0, record);
+	}
+	return restored;
+}
+
+/**
  * Reconstruct the core state as it was at version `targetV` (0 = before any change).
  *
  * Exact for a single device's linear history. After a sync pull rebuilds history from the
- * server (`sync.ts`), the deltas were authored against each device's own base, so reverse-
- * applying them from the last-writer-wins projection reconstructs an *approximate* past
- * state once two devices have edited concurrently — the current state is always correct, but
- * a restored intermediate may not match any single device's real history (see ARCHITECTURE §1.4).
+ * server (`sync.ts`), the deltas were authored against each device's own base. Added and removed
+ * members/transactions are still undone correctly, by id (see `undoRecords`); an edit to a record
+ * is undone by position, so once two devices have edited concurrently a restored intermediate
+ * may not match any single device's real history (see ARCHITECTURE §1.4). The current state is
+ * always correct.
  */
 export function reconstructCore(currentCore: VersionedCore, versions: EventVersion[], targetV: number): VersionedCore {
 	let state: VersionedCore = structuredClone(currentCore);
 	for (let i = versions.length - 1; i >= 0; i--) {
 		if (versions[i].v <= targetV) break;
-		state = differ.unpatch(state, versions[i].delta) as VersionedCore;
+		const { members, transactions, ...rest } = (versions[i].delta || {}) as Record<string, Record<string, unknown>>;
+		// `_t: 'a'` marks jsondiffpatch's per-entry array delta; any other shape is left to it as is.
+		if (members?._t === 'a') state.members = undoRecords(state.members, members);
+		else if (members) rest.members = members;
+		if (transactions?._t === 'a') state.transactions = undoRecords(state.transactions, transactions);
+		else if (transactions) rest.transactions = transactions;
+		state = differ.unpatch(state, rest as Delta) as VersionedCore;
 	}
 	return state;
 }

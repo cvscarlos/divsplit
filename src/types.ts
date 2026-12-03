@@ -42,7 +42,7 @@ export interface GroupConfig {
 	name?: string;
 	/** Chosen emoji icon for the event (shown on its card). */
 	icon?: string;
-	/** Member who holds the pooled top-up cash (a holder, not an owner). Defaults to the first member. */
+	/** Member who holds the pooled top-up cash (a holder, not an owner). With a pot and no holder set, the earliest-created member. */
 	holderId?: string;
 	/** Show cents in amounts. Turned off for currencies without minor units (yen, …). Defaults to true. */
 	showCents?: boolean;
@@ -58,11 +58,15 @@ export interface Group {
 	members?: Member[];
 	transactions?: Transaction[];
 	/**
-	 * Device-generated (ms) timestamp of the last local change to each root key. Used for
-	 * per-key last-writer-wins on sync, so a stale or empty server value never clobbers a
-	 * newer local one. Not part of the versioned core — metadata only.
+	 * Device-generated (ms) timestamp of the last local change to each root key. Sync uses it
+	 * for last-writer-wins on config, and to date members/transactions that carry no stamp of
+	 * their own. Not part of the versioned core — metadata only, like the two maps below.
 	 */
 	keyUpdatedAt?: Partial<Record<RootKey, number>>;
+	/** Device-generated (ms) timestamp of the last local change to each member/transaction, by id. */
+	recordUpdatedAt?: Record<string, number>;
+	/** Tombstones: id of a removed member/transaction → when it was removed, so sync can't resurrect it. */
+	deletedAt?: Record<string, number>;
 }
 
 export interface GroupListItem {
