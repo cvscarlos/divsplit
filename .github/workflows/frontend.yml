@@ -46,7 +46,7 @@ jobs:
         run: node .github/scripts/format-eslint-report.js
 
       - name: Comment on PR with ESLint report
-        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        uses: marocchino/sticky-pull-request-comment@v4.0.0
         with:
           header: eslint-report
           path: eslint_report.md
